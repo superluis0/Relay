@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/assets/hero.svg" alt="Relay: ambient AI turned the clinical conversation into a note. Relay turns it into the running of the unit." width="100%">
+<img src="docs/assets/hero.svg" alt="Relay: ambient AI turned the clinical conversation into a note. Relay turns it into actionable intelligence." width="100%">
 
 <br>
 
