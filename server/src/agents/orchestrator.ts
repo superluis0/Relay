@@ -49,11 +49,13 @@ function itemFor(state: UnitStateSnapshot, patient: PatientLive): HuddleItem {
 }
 
 export function buildHuddle(state: UnitStateSnapshot): HuddlePlan {
+  // Rank by escalation bucket first, then clinical signal within the bucket —
+  // early-warning score, then acuity — so a quiet unit still surfaces its
+  // highest-risk patients at the top rather than falling back to bed order.
+  const score = (patient: PatientLive) =>
+    priority(state, patient) * 10_000 + patient.ews * 100 + patient.acuity;
   const items = [...state.patients]
-    .sort(
-      (left, right) =>
-        priority(state, right) - priority(state, left) || left.bed.localeCompare(right.bed),
-    )
+    .sort((left, right) => score(right) - score(left) || left.bed.localeCompare(right.bed))
     .map((patient, index) => ({ ...itemFor(state, patient), rank: index + 1 }));
   return {
     generatedSimTime: state.scenario.simTime,
