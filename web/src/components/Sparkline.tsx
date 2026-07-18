@@ -34,6 +34,11 @@ export function Sparkline({
   height = 28,
   className = "",
 }: SparklineProps) {
+  const pad = 2;
+  const midY = height / 2;
+  const topY = pad + 1;
+  const botY = height - pad - 1;
+
   return (
     <svg
       width={width}
@@ -42,6 +47,31 @@ export function Sparkline({
       className={className}
       aria-hidden
     >
+      {/* Subtle grid ticks — blueprint technical linework */}
+      <line
+        x1={pad}
+        y1={topY}
+        x2={width - pad}
+        y2={topY}
+        stroke="var(--spark-grid)"
+        strokeWidth={0.75}
+      />
+      <line
+        x1={pad}
+        y1={midY}
+        x2={width - pad}
+        y2={midY}
+        stroke="var(--spark-grid)"
+        strokeWidth={0.75}
+      />
+      <line
+        x1={pad}
+        y1={botY}
+        x2={width - pad}
+        y2={botY}
+        stroke="var(--spark-grid)"
+        strokeWidth={0.75}
+      />
       {series.map((s, i) => (
         <path
           key={i}

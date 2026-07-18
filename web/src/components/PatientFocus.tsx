@@ -55,7 +55,9 @@ export function PatientFocus({
   const labs = [...patient.recentLabs].sort((a, b) => b.t.localeCompare(a.t));
 
   return (
-    <main className="col-panel overflow-y-auto">
+    <main
+      className={`col-panel overflow-y-auto${patient.status === "escalated" ? " patient-focus-escalated" : ""}`}
+    >
       <section className="panel-section">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>

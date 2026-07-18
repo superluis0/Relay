@@ -4,35 +4,73 @@
   --font-sans: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", "SF Mono", ui-monospace, monospace;
 
-  --color-bg: #0b0f14;
-  --color-panel: #11161d;
-  --color-panel-2: #161c24;
-  --color-border: #272c35;
-  --color-border-soft: #1e242d;
+  --color-bg: #0b1b52;
+  --color-panel: #12266e;
+  --color-panel-2: #1a3390;
+  --color-border: #3d5bc4;
+  --color-border-soft: #2a4499;
+
+  /* Remap zinc utilities onto blueprint ink/blue surfaces so existing
+     text-zinc-* / border-zinc-* classes inherit the new identity. */
+  --color-zinc-50: #ede8da;
+  --color-zinc-100: #e5dfd0;
+  --color-zinc-200: #d4cebf;
+  --color-zinc-300: #c4beb0;
+  --color-zinc-400: #b9b4a4;
+  --color-zinc-500: #9a9588;
+  --color-zinc-600: #8a8578;
+  --color-zinc-700: #3d5bc4;
+  --color-zinc-800: #1a3390;
+  --color-zinc-900: #12266e;
+  --color-zinc-950: #0b1b52;
+
+  --color-neutral-600: #5a6bb0;
+
+  --color-amber-200: #e8b33d;
+  --color-red-400: #e4544a;
 }
 
 :root {
-  --bg: #0b0f14;
-  --panel: #11161d;
-  --panel-2: #161c24;
-  --border: #272c35;
-  --border-soft: #1e242d;
+  /* Blueprint working-sheet tokens */
+  --ink-paper: #ede8da;
+  --ink-paper-dim: #b9b4a4;
 
-  --agent-surveillance: #38bdf8;
+  --blue-deep: #0b1b52;
+  --blue-surface: #12266e;
+  --blue-raised: #1a3390;
+  --blue-line: #3d5bc4;
+  --blue-vivid: #2b4bd7;
+
+  --bg: var(--blue-deep);
+  --panel: var(--blue-surface);
+  --panel-2: var(--blue-raised);
+  --border: var(--blue-line);
+  --border-soft: #2a4499;
+
+  --agent-surveillance: #59c2c9;
   --agent-workflow: #a78bfa;
-  --agent-coordination: #34d399;
-  --agent-staffing: #fbbf24;
-  --agent-discharge: #fb7185;
-  --agent-orchestrator: #94a3b8;
+  --agent-coordination: #4fbf8b;
+  --agent-staffing: #e8b33d;
+  --agent-discharge: #e4544a;
+  --agent-orchestrator: #8fa1c7;
 
-  --spark-spo2: #38bdf8;
-  --spark-hr: #f472b6;
-  --spark-temp: #fbbf24;
+  /* Sparklines: primary series in paper ink; secondary dimmer */
+  --spark-spo2: var(--ink-paper);
+  --spark-hr: color-mix(in oklab, var(--ink-paper) 55%, transparent);
+  --spark-temp: var(--ink-paper-dim);
+  --spark-grid: color-mix(in oklab, var(--blue-line) 55%, transparent);
 
-  --status-stable: #94a3b8;
-  --status-watch: #fbbf24;
-  --status-escalated: #f87171;
-  --status-recovering: #34d399;
+  --status-stable: #8fa1c7;
+  --status-watch: #e8b33d;
+  --status-escalated: #e4544a;
+  --status-recovering: #4fbf8b;
+
+  --prov-dataset: #59c2c9;
+  --prov-derived: #e8b33d;
+  --prov-synthetic: #8fa1c7;
+
+  --print-paper: #f4efe2;
+  --print-ink: #1e3aa6;
 }
 
 *,
@@ -52,7 +90,7 @@ body,
 body {
   margin: 0;
   background: var(--bg);
-  color: #e4e4e7;
+  color: var(--ink-paper);
   font-family: var(--font-sans);
   font-size: 13px;
   line-height: 1.4;
@@ -72,6 +110,16 @@ body {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Shared halftone (dot) motif — applied only via scoped surfaces */
+.texture-halftone {
+  background-image: radial-gradient(
+    circle,
+    color-mix(in oklab, var(--ink-paper) 100%, transparent) 0.55px,
+    transparent 0.7px
+  );
+  background-size: 5px 5px;
 }
 
 .app-shell {
@@ -100,6 +148,7 @@ body {
 }
 
 .col-panel {
+  position: relative;
   border-right: 1px solid var(--border);
   background: var(--panel);
   min-height: 0;
@@ -107,45 +156,142 @@ body {
   padding-bottom: 4rem;
 }
 
+/* Corner/edge halftone only — never a full-bleed texture behind body text */
+.col-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.045;
+  background-image: radial-gradient(
+    circle,
+    var(--ink-paper) 0.55px,
+    transparent 0.7px
+  );
+  background-size: 5px 5px;
+  /* Four corner ellipses so dots sit only at panel edges */
+  mask-image:
+    radial-gradient(ellipse 36px 36px at 0 0, #000 60%, transparent 100%),
+    radial-gradient(ellipse 36px 36px at 100% 0, #000 60%, transparent 100%),
+    radial-gradient(ellipse 36px 36px at 0 100%, #000 60%, transparent 100%),
+    radial-gradient(ellipse 36px 36px at 100% 100%, #000 60%, transparent 100%);
+  mask-composite: add;
+  -webkit-mask-image:
+    radial-gradient(ellipse 36px 36px at 0 0, #000 60%, transparent 100%),
+    radial-gradient(ellipse 36px 36px at 100% 0, #000 60%, transparent 100%),
+    radial-gradient(ellipse 36px 36px at 0 100%, #000 60%, transparent 100%),
+    radial-gradient(ellipse 36px 36px at 100% 100%, #000 60%, transparent 100%);
+  -webkit-mask-composite: source-over;
+}
+
+/* Registration crosshairs — outer corners of each main column */
+.col-panel::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.4;
+  background:
+    /* top-left + */
+    linear-gradient(var(--blue-line), var(--blue-line)) 0 4px / 9px 1px no-repeat,
+    linear-gradient(var(--blue-line), var(--blue-line)) 4px 0 / 1px 9px no-repeat,
+    /* top-right + */
+    linear-gradient(var(--blue-line), var(--blue-line)) 100% 4px / 9px 1px no-repeat,
+    linear-gradient(var(--blue-line), var(--blue-line)) calc(100% - 4px) 0 / 1px 9px no-repeat,
+    /* bottom-left + */
+    linear-gradient(var(--blue-line), var(--blue-line)) 0 calc(100% - 4px) / 9px 1px no-repeat,
+    linear-gradient(var(--blue-line), var(--blue-line)) 4px 100% / 1px 9px no-repeat,
+    /* bottom-right + */
+    linear-gradient(var(--blue-line), var(--blue-line)) 100% calc(100% - 4px) / 9px 1px no-repeat,
+    linear-gradient(var(--blue-line), var(--blue-line)) calc(100% - 4px) 100% / 1px 9px no-repeat;
+}
+
 .col-panel:last-child {
   border-right: none;
 }
 
 .panel-section {
+  position: relative;
+  z-index: 2;
   padding: 0.75rem 0.85rem;
   border-bottom: 1px solid var(--border-soft);
 }
 
 .section-title {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
   margin: 0 0 0.5rem;
   font-size: 10px;
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: #71717a;
+  color: var(--ink-paper-dim);
+}
+
+/* Horizontal rule with small tick terminals after section labels */
+.section-title::after {
+  content: "";
+  flex: 1 1 auto;
+  min-width: 1.5rem;
+  height: 7px;
+  opacity: 0.75;
+  background:
+    linear-gradient(var(--blue-line), var(--blue-line)) left center / 1px 7px no-repeat,
+    linear-gradient(var(--blue-line), var(--blue-line)) right center / 1px 7px no-repeat,
+    linear-gradient(var(--blue-line), var(--blue-line)) center / 100% 1px no-repeat;
 }
 
 /* Command bar — pinned at top of the fixed-height shell */
 .command-bar {
+  position: relative;
   flex-shrink: 0;
   border-bottom: 1px solid var(--border);
-  background: color-mix(in oklab, var(--panel) 92%, #000);
+  background-color: color-mix(in oklab, var(--panel) 88%, #000);
   padding: 0.55rem 0.85rem 0.45rem;
   z-index: 30;
+  /* Subtle full-bar halftone (command chrome only) */
+  background-image: radial-gradient(
+    circle,
+    color-mix(in oklab, var(--ink-paper) 4.5%, transparent) 0.55px,
+    transparent 0.7px
+  );
+  background-size: 5px 5px;
+}
+
+.brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  color: var(--ink-paper);
+}
+
+.brand-mark {
+  flex-shrink: 0;
+  color: var(--ink-paper);
 }
 
 .wordmark {
   font-size: 1.05rem;
   font-weight: 700;
-  letter-spacing: -0.02em;
-  color: #f4f4f5;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-paper);
+}
+
+.unit-name {
+  color: var(--ink-paper-dim);
 }
 
 .sim-clock {
   font-size: 1.35rem;
   font-weight: 600;
   letter-spacing: 0.02em;
-  color: #fafafa;
+  color: var(--ink-paper);
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
@@ -162,21 +308,21 @@ body {
 }
 
 .source-live {
-  color: #6ee7b7;
-  border-color: color-mix(in oklab, #6ee7b7 40%, var(--border));
-  background: color-mix(in oklab, #6ee7b7 10%, transparent);
+  color: var(--status-recovering);
+  border-color: color-mix(in oklab, var(--status-recovering) 40%, var(--border));
+  background: color-mix(in oklab, var(--status-recovering) 12%, transparent);
 }
 
 .source-mock {
-  color: #fcd34d;
-  border-color: color-mix(in oklab, #fcd34d 40%, var(--border));
-  background: color-mix(in oklab, #fcd34d 10%, transparent);
+  color: var(--status-watch);
+  border-color: color-mix(in oklab, var(--status-watch) 40%, var(--border));
+  background: color-mix(in oklab, var(--status-watch) 12%, transparent);
 }
 
 .banner-line {
   margin: 0.35rem 0 0;
   font-size: 11px;
-  color: #71717a;
+  color: var(--ink-paper-dim);
   letter-spacing: 0.01em;
 }
 
@@ -184,7 +330,7 @@ body {
   appearance: none;
   background: var(--panel-2);
   border: 1px solid var(--border);
-  color: #d4d4d8;
+  color: var(--ink-paper);
   border-radius: 0.35rem;
   padding: 0.25rem 0.5rem;
   font-size: 11px;
@@ -192,7 +338,7 @@ body {
 }
 
 .bookmark-select option:disabled {
-  color: #52525b;
+  color: var(--ink-paper-dim);
   opacity: 0.55;
 }
 
@@ -200,9 +346,9 @@ body {
   flex-shrink: 0;
   margin: 0;
   padding: 0.4rem 0.85rem;
-  border-bottom: 1px solid color-mix(in oklab, #f97316 45%, var(--border));
-  background: color-mix(in oklab, #c2410c 78%, #0b0f14);
-  color: #fff7ed;
+  border-bottom: 1px solid color-mix(in oklab, var(--status-watch) 45%, var(--border));
+  background: color-mix(in oklab, #8a4b12 70%, var(--blue-deep));
+  color: #fff4e0;
   font-size: 12px;
   font-weight: 500;
   line-height: 1.35;
@@ -219,7 +365,7 @@ body {
   border-radius: 0.35rem;
   border: 1px solid var(--border);
   background: var(--panel-2);
-  color: #e4e4e7;
+  color: var(--ink-paper);
   font-size: 11px;
   font-weight: 500;
   padding: 0.3rem 0.55rem;
@@ -228,8 +374,8 @@ body {
 }
 
 .btn:hover:not(:disabled) {
-  background: #1c2330;
-  border-color: #3f4654;
+  background: color-mix(in oklab, var(--blue-vivid) 35%, var(--panel-2));
+  border-color: color-mix(in oklab, var(--blue-line) 70%, var(--ink-paper));
 }
 
 .btn:disabled {
@@ -238,13 +384,13 @@ body {
 }
 
 .btn-primary {
-  background: #1d4ed8;
-  border-color: #2563eb;
-  color: #eff6ff;
+  background: var(--blue-vivid);
+  border-color: color-mix(in oklab, var(--blue-vivid) 70%, var(--ink-paper));
+  color: var(--ink-paper);
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: #2563eb;
+  background: color-mix(in oklab, var(--blue-vivid) 85%, var(--ink-paper));
 }
 
 .btn-ghost {
@@ -265,71 +411,71 @@ body {
   padding: 0.05rem 0.4rem;
   font-size: 10px;
   line-height: 1.4;
-  color: #a1a1aa;
+  color: var(--ink-paper-dim);
   white-space: nowrap;
 }
 
 .chip-prov-dataset {
-  color: #5eead4;
-  border-color: color-mix(in oklab, #5eead4 35%, var(--border));
-  background: color-mix(in oklab, #5eead4 10%, transparent);
+  color: var(--prov-dataset);
+  border-color: color-mix(in oklab, var(--prov-dataset) 40%, var(--border));
+  background: color-mix(in oklab, var(--prov-dataset) 12%, transparent);
 }
 
 .chip-prov-derived {
-  color: #fcd34d;
-  border-color: color-mix(in oklab, #fcd34d 35%, var(--border));
-  background: color-mix(in oklab, #fcd34d 10%, transparent);
+  color: var(--prov-derived);
+  border-color: color-mix(in oklab, var(--prov-derived) 40%, var(--border));
+  background: color-mix(in oklab, var(--prov-derived) 12%, transparent);
 }
 
 .chip-prov-synthetic {
-  color: #94a3b8;
-  border-color: color-mix(in oklab, #94a3b8 35%, var(--border));
-  background: color-mix(in oklab, #94a3b8 10%, transparent);
+  color: var(--prov-synthetic);
+  border-color: color-mix(in oklab, var(--prov-synthetic) 40%, var(--border));
+  background: color-mix(in oklab, var(--prov-synthetic) 12%, transparent);
 }
 
 .chip-acuity {
-  color: #c4b5fd;
-  border-color: color-mix(in oklab, #c4b5fd 30%, var(--border));
+  color: #b8b0f0;
+  border-color: color-mix(in oklab, #b8b0f0 30%, var(--border));
 }
 
 .chip-drip {
-  color: #67e8f9;
-  border-color: color-mix(in oklab, #67e8f9 30%, var(--border));
+  color: var(--prov-dataset);
+  border-color: color-mix(in oklab, var(--prov-dataset) 30%, var(--border));
 }
 
 .chip-allergy {
-  color: #fecaca;
-  border-color: color-mix(in oklab, #f87171 45%, var(--border));
-  background: color-mix(in oklab, #f87171 12%, transparent);
+  color: #f0a8a4;
+  border-color: color-mix(in oklab, var(--status-escalated) 45%, var(--border));
+  background: color-mix(in oklab, var(--status-escalated) 12%, transparent);
 }
 
 .chip-med {
   border-radius: 0.3rem;
-  color: #d4d4d8;
+  color: var(--ink-paper);
   background: var(--panel-2);
 }
 
 .chip-owner {
-  color: #a5b4fc;
-  border-color: color-mix(in oklab, #a5b4fc 30%, var(--border));
+  color: #a8b4f0;
+  border-color: color-mix(in oklab, #a8b4f0 30%, var(--border));
 }
 
 .chip-tier {
-  color: #fde68a;
-  border-color: color-mix(in oklab, #fde68a 30%, var(--border));
+  color: #f0d48a;
+  border-color: color-mix(in oklab, #f0d48a 30%, var(--border));
   font-weight: 600;
 }
 
 .chip-evidence {
-  color: #71717a;
+  color: var(--ink-paper-dim);
   border-color: var(--border-soft);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
 
 .chip-source {
-  color: #93c5fd;
-  border-color: color-mix(in oklab, #93c5fd 30%, var(--border));
+  color: #93b0f0;
+  border-color: color-mix(in oklab, #93b0f0 30%, var(--border));
 }
 
 .ews-badge {
@@ -341,20 +487,22 @@ body {
   font-size: 11px;
   border: 1px solid var(--border);
   background: var(--panel-2);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 .ews-rising {
-  color: #fca5a5;
-  border-color: color-mix(in oklab, #f87171 40%, var(--border));
+  color: #f0a8a4;
+  border-color: color-mix(in oklab, var(--status-escalated) 40%, var(--border));
 }
 
 .ews-stable {
-  color: #a1a1aa;
+  color: var(--ink-paper-dim);
 }
 
 .ews-falling {
-  color: #6ee7b7;
-  border-color: color-mix(in oklab, #34d399 35%, var(--border));
+  color: var(--status-recovering);
+  border-color: color-mix(in oklab, var(--status-recovering) 35%, var(--border));
 }
 
 .status-dot {
@@ -387,40 +535,41 @@ body {
   text-transform: uppercase;
   letter-spacing: 0.04em;
   border: 1px solid var(--border);
-  color: #a1a1aa;
+  color: var(--ink-paper-dim);
 }
 
 .status-pill-active {
-  color: #93c5fd;
-  border-color: color-mix(in oklab, #93c5fd 35%, var(--border));
+  color: #93b0f0;
+  border-color: color-mix(in oklab, #93b0f0 35%, var(--border));
 }
 .status-pill-due {
-  color: #fcd34d;
-  border-color: color-mix(in oklab, #fcd34d 35%, var(--border));
+  color: var(--status-watch);
+  border-color: color-mix(in oklab, var(--status-watch) 35%, var(--border));
 }
 .status-pill-overdue {
-  color: #fca5a5;
-  border-color: color-mix(in oklab, #f87171 40%, var(--border));
+  color: #f0a8a4;
+  border-color: color-mix(in oklab, var(--status-escalated) 40%, var(--border));
 }
 .status-pill-done {
-  color: #6ee7b7;
-  border-color: color-mix(in oklab, #34d399 35%, var(--border));
+  color: var(--status-recovering);
+  border-color: color-mix(in oklab, var(--status-recovering) 35%, var(--border));
 }
 .status-pill-escalated {
-  color: #fda4af;
-  border-color: color-mix(in oklab, #fb7185 40%, var(--border));
+  color: #f0a8a4;
+  border-color: color-mix(in oklab, var(--status-escalated) 40%, var(--border));
 }
 .status-pill-approved {
-  color: #6ee7b7;
+  color: var(--status-recovering);
 }
 .status-pill-denied {
-  color: #fca5a5;
+  color: #f0a8a4;
 }
 .status-pill-pending {
-  color: #fcd34d;
+  color: var(--status-watch);
 }
 .status-pill-blocked {
-  color: #a1a1aa;
+  color: #f0a8a4;
+  border-color: color-mix(in oklab, var(--status-escalated) 45%, var(--border));
 }
 
 /* Bed cards */
@@ -437,12 +586,12 @@ body {
 }
 
 .bed-card:hover {
-  border-color: #3f4654;
+  border-color: color-mix(in oklab, var(--blue-line) 60%, var(--ink-paper));
 }
 
 .bed-card-selected {
-  border-color: #3b82f6;
-  background: color-mix(in oklab, #1d4ed8 12%, var(--panel-2));
+  border-color: var(--blue-vivid);
+  background: color-mix(in oklab, var(--blue-vivid) 18%, var(--panel-2));
 }
 
 .status-accent-stable {
@@ -458,6 +607,19 @@ body {
   border-left-color: var(--status-recovering);
 }
 
+/* Escalated patient sparklines use status red (primary series) */
+.bed-card.status-accent-escalated {
+  --spark-spo2: var(--status-escalated);
+  --spark-hr: color-mix(in oklab, var(--status-escalated) 55%, transparent);
+  --spark-temp: color-mix(in oklab, var(--status-escalated) 70%, var(--ink-paper));
+}
+
+.patient-focus-escalated {
+  --spark-spo2: var(--status-escalated);
+  --spark-hr: color-mix(in oklab, var(--status-escalated) 55%, transparent);
+  --spark-temp: color-mix(in oklab, var(--status-escalated) 70%, var(--ink-paper));
+}
+
 /* Roster */
 .roster-row {
   border: 1px solid var(--border-soft);
@@ -469,18 +631,18 @@ body {
 .load-bar {
   height: 4px;
   border-radius: 999px;
-  background: #1f2937;
+  background: color-mix(in oklab, var(--blue-deep) 70%, var(--panel-2));
   overflow: hidden;
 }
 
 .load-bar-fill {
   height: 100%;
   border-radius: 999px;
-  background: #38bdf8;
+  background: var(--blue-line);
 }
 
 .load-over {
-  background: #f87171;
+  background: var(--status-escalated);
 }
 
 /* Vitals */
@@ -499,16 +661,19 @@ body {
 
 .labs-table th {
   text-align: left;
-  color: #52525b;
+  color: var(--ink-paper-dim);
   font-weight: 500;
   padding: 0.2rem 0.4rem;
   border-bottom: 1px solid var(--border-soft);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-size: 10px;
 }
 
 .labs-table td {
   padding: 0.2rem 0.4rem;
   border-bottom: 1px solid var(--border-soft);
-  color: #d4d4d8;
+  color: var(--ink-paper);
 }
 
 /* Commitment chain */
@@ -541,7 +706,7 @@ body {
 .commitment-quote-block {
   border: 1px solid var(--border-soft);
   border-radius: 0.4rem;
-  background: color-mix(in oklab, #0f172a 80%, var(--panel-2));
+  background: color-mix(in oklab, var(--blue-deep) 55%, var(--panel-2));
   padding: 0.45rem 0.55rem;
 }
 
@@ -550,7 +715,7 @@ body {
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: #64748b;
+  color: var(--ink-paper-dim);
   margin-bottom: 0.2rem;
 }
 
@@ -558,12 +723,12 @@ body {
   margin: 0;
   font-size: 12px;
   line-height: 1.45;
-  color: #cbd5e1;
+  color: var(--ink-paper);
   font-style: italic;
 }
 
 .quote-mark {
-  color: #64748b;
+  color: var(--ink-paper-dim);
   font-style: normal;
 }
 
@@ -582,12 +747,12 @@ body {
 }
 
 .commitment-overdue {
-  border-color: color-mix(in oklab, #f87171 45%, var(--border));
+  border-color: color-mix(in oklab, var(--status-escalated) 45%, var(--border));
   animation: overdue-pulse 2.4s ease-in-out infinite;
 }
 
 .commitment-escalated {
-  border-color: color-mix(in oklab, #fb7185 50%, var(--border));
+  border-color: color-mix(in oklab, var(--status-escalated) 50%, var(--border));
 }
 
 @keyframes overdue-pulse {
@@ -596,7 +761,7 @@ body {
     box-shadow: 0 0 0 0 transparent;
   }
   50% {
-    box-shadow: 0 0 0 3px color-mix(in oklab, #f87171 18%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--status-escalated) 18%, transparent);
   }
 }
 
@@ -622,7 +787,7 @@ body {
 }
 
 .decision-head:hover {
-  background: color-mix(in oklab, #fff 3%, transparent);
+  background: color-mix(in oklab, var(--ink-paper) 4%, transparent);
 }
 
 .decision-body {
@@ -649,12 +814,24 @@ body {
 }
 
 .proposal-blocked {
-  opacity: 0.85;
-  background: color-mix(in oklab, var(--panel-2) 90%, #000);
+  opacity: 0.9;
+  background: color-mix(in oklab, var(--panel-2) 88%, #1a0a0a);
+  border-color: color-mix(in oklab, var(--status-escalated) 40%, var(--border));
+}
+
+.proposal-blocked-reason {
+  margin-top: 0.5rem;
+  border-radius: 0.3rem;
+  border: 1px solid color-mix(in oklab, var(--status-escalated) 45%, var(--border));
+  background: color-mix(in oklab, var(--status-escalated) 12%, var(--panel-2));
+  padding: 0.35rem 0.5rem;
+  font-size: 11px;
+  line-height: 1.35;
+  color: #f0c4c0;
 }
 
 .proposal-highlight {
-  outline: 1px solid color-mix(in oklab, #3b82f6 50%, transparent);
+  outline: 1px solid color-mix(in oklab, var(--blue-vivid) 55%, transparent);
 }
 
 .proposal-decided {
@@ -667,6 +844,8 @@ body {
   overflow-y: auto;
   max-height: 280px;
   font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono);
+  font-size: 11px;
 }
 
 .audit-row {
@@ -682,7 +861,7 @@ body {
   position: fixed;
   inset: 0;
   z-index: 50;
-  background: color-mix(in oklab, #000 55%, transparent);
+  background: color-mix(in oklab, var(--blue-deep) 72%, #000);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -697,6 +876,7 @@ body {
 }
 
 .modal-panel {
+  position: relative;
   width: min(720px, 100%);
   max-height: min(90dvh, 720px);
   display: flex;
@@ -709,11 +889,34 @@ body {
   outline: none;
 }
 
+/* Registration crosshairs on dialog outer corners */
+.modal-panel::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  pointer-events: none;
+  z-index: 5;
+  opacity: 0.4;
+  background:
+    linear-gradient(var(--blue-line), var(--blue-line)) 0 4px / 9px 1px no-repeat,
+    linear-gradient(var(--blue-line), var(--blue-line)) 4px 0 / 1px 9px no-repeat,
+    linear-gradient(var(--blue-line), var(--blue-line)) 100% 4px / 9px 1px no-repeat,
+    linear-gradient(var(--blue-line), var(--blue-line)) calc(100% - 4px) 0 / 1px 9px no-repeat,
+    linear-gradient(var(--blue-line), var(--blue-line)) 0 calc(100% - 4px) / 9px 1px no-repeat,
+    linear-gradient(var(--blue-line), var(--blue-line)) 4px 100% / 1px 9px no-repeat,
+    linear-gradient(var(--blue-line), var(--blue-line)) 100% calc(100% - 4px) / 9px 1px no-repeat,
+    linear-gradient(var(--blue-line), var(--blue-line)) calc(100% - 4px) 100% / 1px 9px no-repeat;
+}
+
 .modal-panel-header {
+  position: relative;
+  z-index: 2;
   flex-shrink: 0;
 }
 
 .modal-panel-body {
+  position: relative;
+  z-index: 2;
   flex: 1 1 auto;
   min-height: 0;
 }
@@ -735,15 +938,15 @@ body {
   background: var(--panel-2);
 }
 
-/* Print: hide chrome, show assignment sheet only */
+/* Print: inverse blueprint assignment sheet */
 .assignment-sheet {
   display: none;
 }
 
 @media print {
   body {
-    background: white !important;
-    color: black !important;
+    background: var(--print-paper) !important;
+    color: var(--print-ink) !important;
   }
 
   .app-shell > :not(.assignment-sheet) {
@@ -752,20 +955,132 @@ body {
 
   .assignment-sheet {
     display: block !important;
-    padding: 0.5in;
-    color: black;
-    background: white;
+    position: relative;
+    padding: 0.55in 0.6in;
+    color: var(--print-ink);
+    background: var(--print-paper);
+    min-height: 100vh;
   }
 
+  /* Four page-corner registration crosshairs */
+  .assignment-sheet::before {
+    content: "";
+    position: fixed;
+    inset: 0.28in;
+    pointer-events: none;
+    opacity: 0.55;
+    background:
+      linear-gradient(var(--print-ink), var(--print-ink)) 0 5px / 12px 1px no-repeat,
+      linear-gradient(var(--print-ink), var(--print-ink)) 5px 0 / 1px 12px no-repeat,
+      linear-gradient(var(--print-ink), var(--print-ink)) 100% 5px / 12px 1px no-repeat,
+      linear-gradient(var(--print-ink), var(--print-ink)) calc(100% - 5px) 0 / 1px 12px no-repeat,
+      linear-gradient(var(--print-ink), var(--print-ink)) 0 calc(100% - 5px) / 12px 1px no-repeat,
+      linear-gradient(var(--print-ink), var(--print-ink)) 5px 100% / 1px 12px no-repeat,
+      linear-gradient(var(--print-ink), var(--print-ink)) 100% calc(100% - 5px) / 12px 1px no-repeat,
+      linear-gradient(var(--print-ink), var(--print-ink)) calc(100% - 5px) 100% / 1px 12px no-repeat;
+  }
+
+  .assignment-sheet,
   .assignment-sheet * {
-    color: black !important;
-    border-color: black !important;
+    color: var(--print-ink) !important;
+    border-color: var(--print-ink) !important;
+  }
+
+  .assignment-sheet-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 0;
+    padding-bottom: 0.65rem;
+  }
+
+  .assignment-sheet-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    color: var(--print-ink) !important;
+  }
+
+  .assignment-sheet-wordmark {
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+
+  .assignment-sheet-title {
+    margin: 0.15rem 0 0;
+    font-size: 0.95rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .assignment-sheet-meta {
+    margin: 0.2rem 0 0;
+    font-size: 0.8rem;
+  }
+
+  /* Thin halftone band under header */
+  .assignment-sheet-band {
+    height: 10px;
+    margin: 0.35rem 0 0.85rem;
+    opacity: 0.22;
+    background-image: radial-gradient(
+      circle,
+      var(--print-ink) 0.55px,
+      transparent 0.7px
+    );
+    background-size: 4px 4px;
+    border-top: 1px solid var(--print-ink);
+    border-bottom: 1px solid var(--print-ink);
+  }
+
+  .assignment-sheet table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+  }
+
+  .assignment-sheet th,
+  .assignment-sheet td {
+    border: 1px solid var(--print-ink) !important;
+    padding: 0.3rem 0.4rem;
+    text-align: left;
+  }
+
+  .assignment-sheet th {
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+
+  .assignment-sheet-sig {
+    margin-top: 1.75rem;
+    font-size: 0.9rem;
+  }
+
+  .assignment-sheet-sig-line {
+    display: inline-block;
+    min-width: 14rem;
+    margin-left: 0.35rem;
+    border-bottom: 1px solid var(--print-ink);
+    vertical-align: baseline;
+  }
+
+  .assignment-sheet-note {
+    margin-top: 0.45rem;
+    font-size: 0.7rem;
+    opacity: 0.85;
   }
 }
 
-/* Utility: tabular nums globally for numeric emphasis areas */
+/* Utility: monospace tabular numerals for clinical numeric data */
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono);
 }
 
 .sr-only {

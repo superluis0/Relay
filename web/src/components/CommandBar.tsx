@@ -11,6 +11,7 @@ import {
 import type { DataSource } from "../state/commands";
 import { commands } from "../state/commands";
 import { formatSimClock } from "../lib/format";
+import { RelayMark } from "./Brand";
 
 interface CommandBarProps {
   unitName: string;
@@ -52,9 +53,10 @@ export function CommandBar({
   return (
     <header className="command-bar print:hidden">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <div className="flex items-baseline gap-2 min-w-0">
+        <div className="brand-lockup min-w-0">
+          <RelayMark className="brand-mark" size={20} />
           <span className="wordmark">Relay</span>
-          <span className="truncate text-sm text-zinc-400">{unitName}</span>
+          <span className="unit-name truncate text-sm">{unitName}</span>
         </div>
 
         <div className="flex items-center gap-2">

@@ -140,7 +140,9 @@ function ProposalCard({
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
-          {mode === "blocked" && <Lock size={13} className="shrink-0 text-zinc-500" />}
+          {mode === "blocked" && (
+            <Lock size={13} className="shrink-0 text-[var(--status-escalated)]" />
+          )}
           <span
             className="agent-glyph"
             style={{ color: meta.accent, background: meta.accentSoft }}
@@ -160,9 +162,7 @@ function ProposalCard({
       <p className="mt-1.5 text-xs leading-relaxed text-zinc-300">{proposal.detail}</p>
 
       {mode === "blocked" && proposal.blockedReason && (
-        <p className="mt-2 rounded border border-zinc-800 bg-zinc-900/60 px-2 py-1.5 text-[11px] leading-snug text-zinc-400">
-          {proposal.blockedReason}
-        </p>
+        <p className="proposal-blocked-reason">{proposal.blockedReason}</p>
       )}
 
       <ul className="mt-2 space-y-0.5">

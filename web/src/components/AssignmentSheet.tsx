@@ -1,6 +1,7 @@
 import type { HuddlePlan, NurseFixture, PatientLive } from "@relay/shared";
 
 import { formatSimClock, formatSimDate } from "../lib/format";
+import { RelayMark } from "./Brand";
 
 interface AssignmentSheetProps {
   unitName: string;
@@ -28,21 +29,29 @@ export function AssignmentSheet({
 
   return (
     <div className="assignment-sheet" aria-hidden>
-      <header className="mb-4">
-        <h1 className="text-xl font-bold">Assignment sheet</h1>
-        <p className="text-sm">
-          {unitName} · {formatSimDate(simTime)} · {formatSimClock(simTime)} UTC
-        </p>
+      <header className="assignment-sheet-header">
+        <div>
+          <div className="assignment-sheet-brand">
+            <RelayMark size={22} />
+            <span className="assignment-sheet-wordmark">Relay</span>
+          </div>
+          <h1 className="assignment-sheet-title">Assignment sheet</h1>
+          <p className="assignment-sheet-meta">
+            {unitName} · {formatSimDate(simTime)} · {formatSimClock(simTime)} UTC
+          </p>
+        </div>
       </header>
 
-      <table className="w-full border-collapse text-sm">
+      <div className="assignment-sheet-band" aria-hidden />
+
+      <table>
         <thead>
           <tr>
-            <th className="border border-black px-2 py-1 text-left">Nurse</th>
-            <th className="border border-black px-2 py-1 text-left">Bed</th>
-            <th className="border border-black px-2 py-1 text-left">Patient</th>
-            <th className="border border-black px-2 py-1 text-left">Acuity</th>
-            <th className="border border-black px-2 py-1 text-left">Drip</th>
+            <th>Nurse</th>
+            <th>Bed</th>
+            <th>Patient</th>
+            <th>Acuity</th>
+            <th>Drip</th>
           </tr>
         </thead>
         <tbody>
@@ -53,35 +62,28 @@ export function AssignmentSheet({
             if (assigned.length === 0) {
               return (
                 <tr key={nurse.id}>
-                  <td className="border border-black px-2 py-1">
+                  <td>
                     {nurse.name}
                     {nurse.role === "charge" ? " (Charge)" : ""}
                     {nurse.dripCertified ? " ★" : ""}
                   </td>
-                  <td className="border border-black px-2 py-1" colSpan={4}>
-                    —
-                  </td>
+                  <td colSpan={4}>—</td>
                 </tr>
               );
             }
             return assigned.map((p, i) => (
               <tr key={`${nurse.id}-${p.id}`}>
                 {i === 0 && (
-                  <td
-                    className="border border-black px-2 py-1 align-top"
-                    rowSpan={assigned.length}
-                  >
+                  <td rowSpan={assigned.length}>
                     {nurse.name}
                     {nurse.role === "charge" ? " (Charge)" : ""}
                     {nurse.dripCertified ? " ★" : ""}
                   </td>
                 )}
-                <td className="border border-black px-2 py-1 tabular-nums">{p.bed}</td>
-                <td className="border border-black px-2 py-1">{p.name}</td>
-                <td className="border border-black px-2 py-1 tabular-nums">{p.acuity}</td>
-                <td className="border border-black px-2 py-1">
-                  {p.requiresDripCert ? "yes" : ""}
-                </td>
+                <td className="tabular-nums">{p.bed}</td>
+                <td>{p.name}</td>
+                <td className="tabular-nums">{p.acuity}</td>
+                <td>{p.requiresDripCert ? "yes" : ""}</td>
               </tr>
             ));
           })}
@@ -105,9 +107,12 @@ export function AssignmentSheet({
         </section>
       )}
 
-      <footer className="mt-10">
-        <p className="text-sm">Charge RN signature: ________________________________</p>
-        <p className="mt-1 text-xs text-neutral-600">★ = infusion certified</p>
+      <footer className="assignment-sheet-sig">
+        <p>
+          Charge RN
+          <span className="assignment-sheet-sig-line" />
+        </p>
+        <p className="assignment-sheet-note">★ = infusion certified</p>
       </footer>
     </div>
   );
