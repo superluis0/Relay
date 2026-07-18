@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { AgentId } from "@relay/shared";
 
 import { ActionQueue } from "./components/ActionQueue";
+import { AgentDetail } from "./components/AgentDetail";
+import { AgentMesh } from "./components/AgentMesh";
 import { AssignmentSheet } from "./components/AssignmentSheet";
 import { AuditLog } from "./components/AuditLog";
 import { CommandBar } from "./components/CommandBar";
@@ -8,7 +11,7 @@ import { HuddleView } from "./components/HuddleView";
 import { PatientFocus } from "./components/PatientFocus";
 import { SbarPanel } from "./components/SbarPanel";
 import { UnitBoard } from "./components/UnitBoard";
-import { buildMockSnapshot } from "./dev/mockSnapshot";
+import { buildPreviewSnapshot } from "./dev/previewSnapshot";
 import { commands } from "./state/commands";
 import { useUnitState } from "./state/useUnitState";
 
@@ -23,6 +26,7 @@ export default function App() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [huddleOpen, setHuddleOpen] = useState(false);
   const [sbarOpen, setSbarOpen] = useState(false);
+  const [openAgent, setOpenAgent] = useState<AgentId | null>(null);
   const [highlightProposal, setHighlightProposal] = useState<string | null>(null);
   const [huddlePlan, setHuddlePlan] = useState(snapshot?.huddle);
   const [commandError, setCommandError] = useState<string | null>(null);
@@ -41,7 +45,7 @@ export default function App() {
   }, [snapshot, selectedId]);
 
   // LIVE ambient drift: play once at speed 2 when a fresh run lands.
-  // Never in mock mode; once per runId; never overrides a user pause mid-run.
+  // Never in preview mode; once per runId; never overrides a user pause mid-run.
   useEffect(() => {
     if (source !== "live" || !snapshot) return;
     if (autoPlayedRunRef.current === snapshot.runId) return;
@@ -102,9 +106,9 @@ export default function App() {
         setHuddlePlan(result as typeof huddlePlan);
         return;
       }
-      setHuddlePlan(snapshot?.huddle ?? buildMockSnapshot().huddle);
+      setHuddlePlan(snapshot?.huddle ?? buildPreviewSnapshot().huddle);
     } catch (err) {
-      setHuddlePlan(snapshot?.huddle ?? buildMockSnapshot().huddle);
+      setHuddlePlan(snapshot?.huddle ?? buildPreviewSnapshot().huddle);
       setCommandError(commandErrorMessage(err, "Huddle failed"));
     }
   };
@@ -144,6 +148,13 @@ export default function App() {
         onCommandError={setCommandError}
       />
 
+      <AgentMesh
+        decisions={snapshot.decisions}
+        proposals={snapshot.proposals}
+        simTime={snapshot.scenario.simTime}
+        onOpenAgent={setOpenAgent}
+      />
+
       {commandError && (
         <div
           className="command-error-notice print:hidden"
@@ -166,11 +177,13 @@ export default function App() {
 
         <PatientFocus
           patient={selected}
+          patients={snapshot.patients}
           nurses={snapshot.nurses}
           commitments={snapshot.commitments}
           proposals={snapshot.proposals}
           decisions={snapshot.decisions}
           onOpenProposal={onOpenProposal}
+          onSelectPatient={setSelectedId}
         />
 
         <aside className="col-panel overflow-y-auto flex flex-col">
@@ -211,6 +224,16 @@ export default function App() {
         />
       )}
 
+      <AgentDetail
+        agent={openAgent}
+        decisions={snapshot.decisions}
+        proposals={snapshot.proposals}
+        patients={snapshot.patients}
+        commitments={snapshot.commitments}
+        onClose={() => setOpenAgent(null)}
+        onOpenProposal={onOpenProposal}
+        onSelectPatient={setSelectedId}
+      />
 
       <AssignmentSheet
         unitName={unitName}

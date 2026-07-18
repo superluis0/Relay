@@ -39,7 +39,7 @@ export function HuddleView({
   simTime,
   onPrint,
   llmAvailable = false,
-  source = "mock",
+  source = "preview",
   onHuddleUpdated,
   onCommandError,
 }: HuddleViewProps) {

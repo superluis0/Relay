@@ -279,11 +279,6 @@ export function CommandBar({
           </button>
         </div>
       </div>
-
-      <p className="banner-line">
-        Glass Brain — agent observability layer. The product is the plan, the sheet, and the
-        handoff.
-      </p>
     </header>
   );
 }

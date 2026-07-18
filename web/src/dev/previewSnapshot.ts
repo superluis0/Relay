@@ -549,7 +549,7 @@ const alerts: EwsAlert[] = [
   },
 ];
 
-/** Prewarmed SBAR draft for the hero patient (mock mode / offline UI). */
+/** Prewarmed SBAR draft for the hero patient (preview mode / offline UI). */
 function buildSbar(hero: PatientLive): SbarDraft {
   const latest =
     hero.recentVitals[hero.recentVitals.length - 1] ?? hero.currentVitals;
@@ -581,7 +581,7 @@ function buildSbar(hero: PatientLive): SbarDraft {
   };
 }
 
-export function buildMockSnapshot(): UnitStateSnapshot {
+export function buildPreviewSnapshot(): UnitStateSnapshot {
   const commitments = buildHeroCommitments();
   const patients = buildPatients(commitments);
   const proposals = buildProposals();
@@ -601,7 +601,7 @@ export function buildMockSnapshot(): UnitStateSnapshot {
   };
 
   return {
-    runId: "mock-run-glass-brain",
+    runId: "preview-run-glass-brain",
     seq: 42,
     unitName: unit.unitName,
     scenario,
@@ -617,4 +617,4 @@ export function buildMockSnapshot(): UnitStateSnapshot {
   };
 }
 
-export const MOCK_UNIT_NAME = unit.unitName;
+export const PREVIEW_UNIT_NAME = unit.unitName;

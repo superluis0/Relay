@@ -1,10 +1,10 @@
-import { buildMockSnapshot } from "../dev/mockSnapshot";
+import { buildPreviewSnapshot } from "../dev/previewSnapshot";
 
-export type DataSource = "live" | "mock";
+export type DataSource = "live" | "preview";
 
-/** Mock huddle plan for command responses / offline UI (same source as snapshot). */
-export function mockHuddle() {
-  return buildMockSnapshot().huddle;
+/** Preview huddle plan for command responses / offline UI (same source as snapshot). */
+export function previewHuddle() {
+  return buildPreviewSnapshot().huddle;
 }
 
 async function readErrorMessage(response: Response, path: string): Promise<string> {
@@ -62,79 +62,79 @@ async function post(path: string, body?: unknown): Promise<unknown> {
   return parseResponseBody(response);
 }
 
-function mockNoop(name: string): void {
-  console.warn(`[Glass Brain] command "${name}" is a no-op in mock mode`);
+function previewNoop(name: string): void {
+  console.warn(`[Glass Brain] command "${name}" is a no-op in preview mode`);
 }
 
 export type LlmStatus = { available: boolean; model: string };
 
 export const commands = {
   async play(source: DataSource, body?: { speed?: number }): Promise<void> {
-    if (source === "mock") {
-      mockNoop("scenario/play");
+    if (source === "preview") {
+      previewNoop("scenario/play");
       return;
     }
     await post("/api/scenario/play", body ?? undefined);
   },
 
   async pause(source: DataSource): Promise<void> {
-    if (source === "mock") {
-      mockNoop("scenario/pause");
+    if (source === "preview") {
+      previewNoop("scenario/pause");
       return;
     }
     await post("/api/scenario/pause");
   },
 
   async step(source: DataSource): Promise<void> {
-    if (source === "mock") {
-      mockNoop("scenario/step");
+    if (source === "preview") {
+      previewNoop("scenario/step");
       return;
     }
     await post("/api/scenario/step");
   },
 
   async seek(source: DataSource, bookmark: string): Promise<void> {
-    if (source === "mock") {
-      mockNoop(`scenario/seek:${bookmark}`);
+    if (source === "preview") {
+      previewNoop(`scenario/seek:${bookmark}`);
       return;
     }
     await post("/api/scenario/seek", { bookmark });
   },
 
   async reset(source: DataSource): Promise<void> {
-    if (source === "mock") {
-      mockNoop("scenario/reset");
+    if (source === "preview") {
+      previewNoop("scenario/reset");
       return;
     }
     await post("/api/scenario/reset");
   },
 
   async huddle(source: DataSource): Promise<unknown> {
-    if (source === "mock") {
-      // Resolve immediately with the mock plan so HuddleView has data without /api.
-      return mockHuddle();
+    if (source === "preview") {
+      // Resolve immediately with the preview plan so HuddleView has data without /api.
+      return previewHuddle();
     }
     return post("/api/huddle");
   },
 
   async approve(source: DataSource, proposalId: string): Promise<void> {
-    if (source === "mock") {
-      mockNoop(`actions/${proposalId}/approve`);
+    if (source === "preview") {
+      previewNoop(`actions/${proposalId}/approve`);
       return;
     }
     await post(`/api/actions/${proposalId}/approve`, { actor: "charge-rn" });
   },
 
   async deny(source: DataSource, proposalId: string): Promise<void> {
-    if (source === "mock") {
-      mockNoop(`actions/${proposalId}/deny`);
+    if (source === "preview") {
+      previewNoop(`actions/${proposalId}/deny`);
       return;
     }
     await post(`/api/actions/${proposalId}/deny`, { actor: "charge-rn" });
   },
 
   async llmStatus(source: DataSource): Promise<LlmStatus> {
-    if (source === "mock") {
+    if (source === "preview") {
       return { available: false, model: "" };
     }
     const result = await get("/api/llm/status");
@@ -149,16 +149,16 @@ export const commands = {
   },
 
   async regenerateHuddleNarrative(source: DataSource): Promise<unknown> {
-    if (source === "mock") {
-      mockNoop("llm/huddle-narrative");
+    if (source === "preview") {
+      previewNoop("llm/huddle-narrative");
       return null;
     }
     return post("/api/llm/huddle-narrative");
   },
 
   async regenerateSbar(source: DataSource): Promise<unknown> {
-    if (source === "mock") {
-      mockNoop("llm/sbar");
+    if (source === "preview") {
+      previewNoop("llm/sbar");
       return null;
     }
     return post("/api/llm/sbar");

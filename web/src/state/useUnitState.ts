@@ -2,11 +2,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { UnitStateSnapshot } from "@relay/shared";
 
-import { buildMockSnapshot } from "../dev/mockSnapshot";
+import { buildPreviewSnapshot } from "../dev/previewSnapshot";
 import type { DataSource } from "./commands";
 
 const POLL_MS = 750;
-const FAILURES_BEFORE_MOCK = 2;
+const FAILURES_BEFORE_PREVIEW = 2;
 
 export interface UnitStateHook {
   snapshot: UnitStateSnapshot | null;
@@ -15,36 +15,36 @@ export interface UnitStateHook {
   refresh: () => void;
 }
 
-function preferMockEnv(): boolean {
-  return import.meta.env.VITE_MOCK === "1";
+function preferPreviewEnv(): boolean {
+  return import.meta.env.VITE_PREVIEW === "1";
 }
 
 export function useUnitState(): UnitStateHook {
-  const forceMock = preferMockEnv();
+  const forcePreview = preferPreviewEnv();
   const [snapshot, setSnapshot] = useState<UnitStateSnapshot | null>(() =>
-    forceMock ? buildMockSnapshot() : null,
+    forcePreview ? buildPreviewSnapshot() : null,
   );
-  const [source, setSource] = useState<DataSource>(forceMock ? "mock" : "live");
+  const [source, setSource] = useState<DataSource>(forcePreview ? "preview" : "live");
   const [error, setError] = useState<string | null>(null);
   const failuresRef = useRef(0);
-  const sourceRef = useRef<DataSource>(forceMock ? "mock" : "live");
+  const sourceRef = useRef<DataSource>(forcePreview ? "preview" : "live");
   const requestSeqRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
 
-  const applyMock = useCallback(() => {
-    sourceRef.current = "mock";
-    setSource("mock");
-    setSnapshot(buildMockSnapshot());
+  const applyPreview = useCallback(() => {
+    sourceRef.current = "preview";
+    setSource("preview");
+    setSnapshot(buildPreviewSnapshot());
     setError(null);
   }, []);
 
   const fetchLive = useCallback(async () => {
-    if (preferMockEnv()) {
-      applyMock();
+    if (preferPreviewEnv()) {
+      applyPreview();
       return;
     }
-    if (sourceRef.current === "mock" && failuresRef.current >= FAILURES_BEFORE_MOCK) {
-      // Stay on mock once we have fallen back after consecutive failures,
+    if (sourceRef.current === "preview" && failuresRef.current >= FAILURES_BEFORE_PREVIEW) {
+      // Stay on preview once we have fallen back after consecutive failures,
       // unless a manual refresh resets the failure counter.
       return;
     }
@@ -72,26 +72,26 @@ export function useUnitState(): UnitStateHook {
       failuresRef.current += 1;
       const message = err instanceof Error ? err.message : "fetch failed";
       setError(message);
-      if (failuresRef.current >= FAILURES_BEFORE_MOCK) {
-        applyMock();
+      if (failuresRef.current >= FAILURES_BEFORE_PREVIEW) {
+        applyPreview();
       }
     }
-  }, [applyMock]);
+  }, [applyPreview]);
 
   const refresh = useCallback(() => {
     failuresRef.current = 0;
-    if (preferMockEnv()) {
-      applyMock();
+    if (preferPreviewEnv()) {
+      applyPreview();
       return;
     }
     sourceRef.current = "live";
     setSource("live");
     void fetchLive();
-  }, [applyMock, fetchLive]);
+  }, [applyPreview, fetchLive]);
 
   useEffect(() => {
-    if (preferMockEnv()) {
-      applyMock();
+    if (preferPreviewEnv()) {
+      applyPreview();
       return;
     }
 
@@ -114,7 +114,7 @@ export function useUnitState(): UnitStateHook {
       window.clearInterval(id);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [applyMock, fetchLive]);
+  }, [applyPreview, fetchLive]);
 
   return { snapshot, source, error, refresh };
 }

@@ -4,10 +4,9 @@ import type {
   DecisionRecord,
   Proposal,
 } from "@relay/shared";
-import { ChevronDown, ChevronRight } from "lucide-react";
 
-import { agentMeta } from "../lib/agents";
-import { formatSimShort } from "../lib/format";
+import { decisionMatchesPatient, type DecisionPatientRef } from "../lib/decisions";
+import { DecisionRow } from "./DecisionRow";
 
 type FeedScope = "unit" | "patient";
 
@@ -19,54 +18,10 @@ interface AgentActivityProps {
   commitments?: Commitment[];
   patientBed?: string;
   patientName?: string;
-}
-
-/** Best-effort patient match without server-side patientId on DecisionRecord. */
-export function decisionMatchesPatient(
-  d: DecisionRecord,
-  patientId: string,
-  opts: {
-    proposals?: Proposal[];
-    commitments?: Commitment[];
-    bed?: string;
-    name?: string;
-  } = {},
-): boolean {
-  if (d.rule.includes(patientId)) return true;
-  if (opts.bed && d.summary.includes(opts.bed)) return true;
-  if (opts.name && d.summary.includes(opts.name)) return true;
-
-  if (d.proposalId && opts.proposals) {
-    const proposal = opts.proposals.find((p) => p.id === d.proposalId);
-    if (proposal?.patientId === patientId) return true;
-  }
-
-  if (opts.commitments) {
-    const patientCommitmentIds = new Set(
-      opts.commitments
-        .filter((c) => c.patientId === patientId)
-        .map((c) => c.id),
-    );
-    for (const e of d.evidence) {
-      if (e.ref.includes(patientId)) return true;
-      if (opts.bed && e.ref.includes(opts.bed)) return true;
-      if (e.kind === "commitment") {
-        // ref may be "c-hero-5 evening family update overdue"
-        const token = e.ref.split(/\s+/)[0];
-        if (token && patientCommitmentIds.has(token)) return true;
-        for (const cid of patientCommitmentIds) {
-          if (e.ref.includes(cid)) return true;
-        }
-      }
-    }
-  } else {
-    for (const e of d.evidence) {
-      if (e.ref.includes(patientId)) return true;
-      if (opts.bed && e.ref.includes(opts.bed)) return true;
-    }
-  }
-
-  return false;
+  /** Full patient roster — lets expanded rows resolve which patient a decision is about. */
+  patients?: DecisionPatientRef[];
+  onOpenProposal?: (id: string) => void;
+  onSelectPatient?: (id: string) => void;
 }
 
 export function AgentActivity({
@@ -76,6 +31,9 @@ export function AgentActivity({
   commitments = [],
   patientBed,
   patientName,
+  patients = [],
+  onOpenProposal,
+  onSelectPatient,
 }: AgentActivityProps) {
   const [scope, setScope] = useState<FeedScope>("unit");
   const [openId, setOpenId] = useState<string | null>(null);
@@ -153,64 +111,20 @@ export function AgentActivity({
         </p>
       ) : (
         <ul className="space-y-1">
-          {filtered.map((d) => {
-            const meta = agentMeta(d.agent);
-            const Icon = meta.Icon;
-            const open = openId === d.id;
-            const flash = flashId === d.id;
-            return (
-              <li
-                key={d.id}
-                className={`decision-row${flash ? " decision-row-flash" : ""}`}
-              >
-                <button
-                  type="button"
-                  className="decision-head"
-                  onClick={() => setOpenId(open ? null : d.id)}
-                >
-                  <span
-                    className="agent-glyph"
-                    style={{ color: meta.accent, background: meta.accentSoft }}
-                  >
-                    <Icon size={13} />
-                  </span>
-                  <span className="min-w-0 flex-1 text-left">
-                    <span
-                      className="mr-2 text-[11px] font-medium"
-                      style={{ color: meta.accent }}
-                    >
-                      {meta.label}
-                    </span>
-                    <span className="text-sm text-zinc-200">{d.summary}</span>
-                  </span>
-                  <span className="tabular-nums text-[11px] text-zinc-500">
-                    {formatSimShort(d.simTime)}
-                  </span>
-                  {open ? (
-                    <ChevronDown size={14} className="text-zinc-500" />
-                  ) : (
-                    <ChevronRight size={14} className="text-zinc-500" />
-                  )}
-                </button>
-                {open && (
-                  <div className="decision-body">
-                    <p className="text-[11px] text-zinc-400">
-                      <span className="text-zinc-500">Rule · </span>
-                      <code className="text-zinc-300">{d.rule}</code>
-                    </p>
-                    <ul className="mt-1.5 space-y-0.5">
-                      {d.evidence.map((e, i) => (
-                        <li key={i} className="text-[11px] text-zinc-400">
-                          <span className="chip chip-evidence mr-1">{e.kind}</span>
-                          {e.ref}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-              </li>
-            );
-          })}
+          {filtered.map((d) => (
+            <DecisionRow
+              key={d.id}
+              decision={d}
+              open={openId === d.id}
+              flash={flashId === d.id}
+              onToggle={() => setOpenId(openId === d.id ? null : d.id)}
+              patients={patients}
+              proposals={proposals}
+              commitments={commitments}
+              onOpenProposal={onOpenProposal}
+              onSelectPatient={onSelectPatient}
+            />
+          ))}
         </ul>
       )}
     </section>

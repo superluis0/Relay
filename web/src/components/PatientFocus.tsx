@@ -14,11 +14,14 @@ import { Sparkline } from "./Sparkline";
 
 interface PatientFocusProps {
   patient: PatientLive | null;
+  /** Full patient roster — lets the activity feed resolve patient context for any decision. */
+  patients: PatientLive[];
   nurses: NurseFixture[];
   commitments: Commitment[];
   proposals: Proposal[];
   decisions: DecisionRecord[];
   onOpenProposal?: (id: string) => void;
+  onSelectPatient?: (id: string) => void;
 }
 
 function isCreatinineRising(patient: PatientLive): boolean {
@@ -54,11 +57,13 @@ function trendFromSeries(
 
 export function PatientFocus({
   patient,
+  patients,
   nurses,
   commitments,
   proposals,
   decisions,
   onOpenProposal,
+  onSelectPatient,
 }: PatientFocusProps) {
   if (!patient) {
     return (
@@ -200,6 +205,9 @@ export function PatientFocus({
         commitments={commitments}
         patientBed={patient.bed}
         patientName={patient.name}
+        patients={patients}
+        onOpenProposal={onOpenProposal}
+        onSelectPatient={onSelectPatient}
       />
     </main>
   );

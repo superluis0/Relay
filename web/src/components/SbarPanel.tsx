@@ -33,7 +33,7 @@ export function SbarPanel({
   onClose,
   sbar,
   llmAvailable = false,
-  source = "mock",
+  source = "preview",
   onCommandError,
 }: SbarPanelProps) {
   const panelRef = useRef<HTMLDivElement>(null);
