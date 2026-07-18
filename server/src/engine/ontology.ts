@@ -175,6 +175,14 @@ export class OntologyStore {
     }
   }
 
+  replacePatientCommitments(patientId: string, commitments: Commitment[]): void {
+    this.state.commitments = [
+      ...this.state.commitments.filter((commitment) => commitment.patientId !== patientId),
+      ...clone(commitments),
+    ];
+    this.bump();
+  }
+
   reassignPatient(patientId: string, nurseId: string): void {
     const patient = this.state.patients.find((candidate) => candidate.id === patientId);
     if (patient && patient.nurseId !== nurseId) {

@@ -1,6 +1,7 @@
 import type { AssignmentMove, Proposal } from "@relay/shared";
 
 import { buildSbar } from "../agents/orchestrator";
+import { languageService } from "../llm/service";
 import { OntologyStore } from "./ontology";
 
 function auditEffects(store: OntologyStore, proposal: Proposal, actor: string): void {
@@ -22,7 +23,11 @@ export function executeAction(
 ): void {
   if (proposal.kind === "escalate-rapid-response" && proposal.patientId) {
     store.setPatientStatus(proposal.patientId, "escalated");
-    store.setSbar(buildSbar(store.snapshot(), proposal.patientId));
+    const state = store.snapshot();
+    const patient = state.patients.find((candidate) => candidate.id === proposal.patientId);
+    store.setSbar(
+      (patient && languageService.getSbar(patient)) ?? buildSbar(state, proposal.patientId),
+    );
   }
 
   if (proposal.kind === "rebalance-assignments" || proposal.kind === "reassign-patient") {

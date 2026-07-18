@@ -1,3 +1,4 @@
+import "./llm/env";
 import { createApp } from "./routes";
 
 const app = createApp();

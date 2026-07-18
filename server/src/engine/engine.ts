@@ -15,6 +15,7 @@ import { sense as staffingSense } from "../agents/staffing";
 import { sense as surveillanceSense } from "../agents/surveillance";
 import type { AgentOutput, ProposalDraft } from "../agents/types";
 import { sense as workflowSense } from "../agents/workflow";
+import { languageService } from "../llm/service";
 import { executeAction } from "./executor";
 import { evaluateGate } from "./gate";
 import { OntologyStore, type IngestionBatch } from "./ontology";
@@ -164,7 +165,9 @@ export class NightingaleEngine {
   }
 
   buildHuddle(): UnitStateSnapshot["huddle"] {
-    const huddle = buildHuddle(this.state());
+    const state = this.state();
+    const huddle = buildHuddle(state);
+    Object.assign(huddle, languageService.getHuddleNarrative(huddle, state.patients));
     this.store.setHuddle(huddle);
     return huddle;
   }
