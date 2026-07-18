@@ -35,12 +35,13 @@ export class NightingaleEngine {
 
   constructor(
     runId: string,
+    unitName: string,
     patients: PatientFixture[],
     nurses: NurseFixture[],
     commitments: Commitment[],
     scenario: ScenarioStatus,
   ) {
-    this.store = new OntologyStore(runId, patients, nurses, commitments, scenario);
+    this.store = new OntologyStore(runId, unitName, patients, nurses, commitments, scenario);
   }
 
   state(): UnitStateSnapshot {

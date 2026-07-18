@@ -33,6 +33,7 @@ export class OntologyStore {
 
   constructor(
     runId: string,
+    unitName: string,
     patients: PatientFixture[],
     nurses: NurseFixture[],
     commitments: Commitment[],
@@ -41,6 +42,7 @@ export class OntologyStore {
     this.state = {
       runId,
       seq: 0,
+      unitName,
       scenario: clone(scenario),
       patients: patients.map((patient) => {
         const initialVitals = clone(patient.baselineVitals);

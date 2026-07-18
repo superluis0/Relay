@@ -28,7 +28,8 @@ export function useUnitState(): UnitStateHook {
   const [error, setError] = useState<string | null>(null);
   const failuresRef = useRef(0);
   const sourceRef = useRef<DataSource>(forceMock ? "mock" : "live");
-  const tickRef = useRef(0);
+  const requestSeqRef = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
 
   const applyMock = useCallback(() => {
     sourceRef.current = "mock";
@@ -37,7 +38,7 @@ export function useUnitState(): UnitStateHook {
     setError(null);
   }, []);
 
-  const fetchLive = useCallback(async (signal?: AbortSignal) => {
+  const fetchLive = useCallback(async () => {
     if (preferMockEnv()) {
       applyMock();
       return;
@@ -48,12 +49,18 @@ export function useUnitState(): UnitStateHook {
       return;
     }
 
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const requestId = ++requestSeqRef.current;
+
     try {
-      const response = await fetch("/api/state", { signal });
+      const response = await fetch("/api/state", { signal: controller.signal });
       if (!response.ok) {
         throw new Error(`GET /api/state → ${response.status}`);
       }
       const data = (await response.json()) as UnitStateSnapshot;
+      if (requestId !== requestSeqRef.current) return;
       failuresRef.current = 0;
       sourceRef.current = "live";
       setSource("live");
@@ -61,6 +68,7 @@ export function useUnitState(): UnitStateHook {
       setError(null);
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") return;
+      if (requestId !== requestSeqRef.current) return;
       failuresRef.current += 1;
       const message = err instanceof Error ? err.message : "fetch failed";
       setError(message);
@@ -87,12 +95,10 @@ export function useUnitState(): UnitStateHook {
       return;
     }
 
-    const controller = new AbortController();
-    void fetchLive(controller.signal);
+    void fetchLive();
 
     const id = window.setInterval(() => {
       if (document.hidden) return;
-      tickRef.current += 1;
       void fetchLive();
     }, POLL_MS);
 
@@ -102,7 +108,9 @@ export function useUnitState(): UnitStateHook {
     document.addEventListener("visibilitychange", onVisibility);
 
     return () => {
-      controller.abort();
+      abortRef.current?.abort();
+      // Invalidate any in-flight response that may still resolve after abort.
+      requestSeqRef.current += 1;
       window.clearInterval(id);
       document.removeEventListener("visibilitychange", onVisibility);
     };

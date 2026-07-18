@@ -176,7 +176,10 @@ function greedyLocalSearch(state: UnitStateSnapshot): Record<string, string> {
 
 export function solveStaffing(state: UnitStateSnapshot, constrained = true): PlanResult {
   const before = Object.fromEntries(state.patients.map((patient) => [patient.id, patient.nurseId]));
+  // Display-only timing — must not feed decisions or determinism assertions.
+  const started = Date.now();
   const assignment = constrained ? greedyLocalSearch(state) : exhaustiveSearch(state);
+  const solveMs = Math.max(0, Date.now() - started);
   const beforeLoads = loadVector(state, before);
   const afterLoads = loadVector(state, assignment);
   const moves: AssignmentMove[] = state.patients
@@ -193,7 +196,7 @@ export function solveStaffing(state: UnitStateSnapshot, constrained = true): Pla
       maxLoadAfter: Math.max(...afterLoads),
       ratioViolations: violations.ratio,
       handoffs: moves.length,
-      solveMs: 0,
+      solveMs,
       moves,
     },
   };

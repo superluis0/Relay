@@ -8,7 +8,7 @@ import { HuddleView } from "./components/HuddleView";
 import { PatientFocus } from "./components/PatientFocus";
 import { SbarPanel } from "./components/SbarPanel";
 import { UnitBoard } from "./components/UnitBoard";
-import { buildMockSnapshot, MOCK_UNIT_NAME } from "./dev/mockSnapshot";
+import { buildMockSnapshot } from "./dev/mockSnapshot";
 import { commands } from "./state/commands";
 import { useUnitState } from "./state/useUnitState";
 
@@ -81,7 +81,7 @@ export default function App() {
     );
   }
 
-  const unitName = MOCK_UNIT_NAME;
+  const unitName = snapshot.unitName;
 
   return (
     <div className="app-shell">

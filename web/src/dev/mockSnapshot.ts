@@ -603,6 +603,7 @@ export function buildMockSnapshot(): UnitStateSnapshot {
   return {
     runId: "mock-run-glass-brain",
     seq: 42,
+    unitName: unit.unitName,
     scenario,
     patients,
     nurses: unit.nurses,

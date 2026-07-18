@@ -25,6 +25,7 @@ export class NightingaleRuntime {
     };
     this.engineValue = new NightingaleEngine(
       `run-${this.runNumber}`,
+      fixture.unitName,
       fixture.patients,
       fixture.nurses,
       commitments.map((commitment) => ({ ...commitment, status: "active" })),

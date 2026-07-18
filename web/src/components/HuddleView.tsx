@@ -1,8 +1,10 @@
+import { useRef } from "react";
 import type { HuddlePlan, NurseFixture, PatientLive } from "@relay/shared";
 import { Printer, X } from "lucide-react";
 
 import { patientLabel } from "../lib/format";
 import { formatSimClock, formatSimDate } from "../lib/format";
+import { useDialogA11y } from "../lib/useDialogA11y";
 
 interface HuddleViewProps {
   open: boolean;
@@ -25,6 +27,9 @@ export function HuddleView({
   simTime,
   onPrint,
 }: HuddleViewProps) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialogA11y(open, onClose, panelRef);
+
   if (!open) return null;
 
   const nurseById = Object.fromEntries(nurses.map((n) => [n.id, n]));
@@ -32,13 +37,15 @@ export function HuddleView({
   return (
     <div className="modal-backdrop print:hidden" role="presentation" onClick={onClose}>
       <div
+        ref={panelRef}
         className="modal-panel"
         role="dialog"
         aria-modal="true"
         aria-label="Shift huddle"
+        tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
       >
-        <header className="flex items-start justify-between gap-3 border-b border-zinc-800 px-4 py-3">
+        <header className="modal-panel-header flex items-start justify-between gap-3 border-b border-zinc-800 px-4 py-3">
           <div>
             <h2 className="text-base font-semibold text-zinc-50">Shift huddle</h2>
             <p className="text-[11px] text-zinc-500">
@@ -56,7 +63,7 @@ export function HuddleView({
           </div>
         </header>
 
-        <div className="overflow-y-auto px-4 py-3 space-y-4 max-h-[min(70vh,640px)]">
+        <div className="modal-panel-body overflow-y-auto px-4 py-3 space-y-4">
           {!huddle && (
             <p className="text-sm text-zinc-500">No huddle plan in current snapshot.</p>
           )}

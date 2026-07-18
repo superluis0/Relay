@@ -292,6 +292,7 @@ export interface ScenarioStatus {
 export interface UnitStateSnapshot {
   runId: string;
   seq: number;
+  unitName: string;
   scenario: ScenarioStatus;
   patients: PatientLive[];
   nurses: NurseFixture[];
