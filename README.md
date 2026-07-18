@@ -68,10 +68,43 @@ it; a licensed human disposes; the audit trail records the whole chain, quote to
 <img src="docs/assets/agents.svg" alt="The six agents: Surveillance watches deterioration trends; Workflow watches commitment schedules and medication timing; Coordination handles cross-role actions; Staffing balances acuity-weighted assignments; Discharge tracks barriers and readiness; the Orchestrator arbitrates, ranks, and produces the huddle plan and SBAR." width="100%">
 
 On every mutation of unit state, all six agents re-evaluate the unit. They **propose; they cannot
-act**. The Staffing agent runs a greedy + local-search assignment solver under ratio and competency
-constraints; Surveillance computes trend slopes over a trailing window rather than waiting for a
-threshold crossing; the Orchestrator arbitrates between them and produces the huddle plan and the
-SBAR.
+act**. Each agent is a pure function over a snapshot of the ontology: same state in, same
+conclusions out, which is what makes the replay tests possible. In detail:
+
+- **Surveillance** scores every vitals sample with a NEWS2-style partial early-warning score
+  (respiratory rate, SpO2, temperature, systolic blood pressure, heart rate, plus supplemental
+  oxygen), then fits least-squares slopes over a trailing three-hour window and combines them into
+  a single deterioration index. A *trend watch* fires when the index reaches 1.5 with a score of
+  at least 4, hours before the alarm threshold of 8; a *rapid-response escalation* fires at score
+  8, or at index 3 with score 6. Trend evaluation refuses to conclude anything from fewer than six
+  samples spanning ninety minutes, and repeat crossings while an escalation is pending are
+  suppressed and recorded as suppressed.
+- **Workflow** runs the commitment lifecycle. Scheduled commitments transition on evidence: a
+  daily-0600 lab commitment is marked done when the morning results actually appear in the chart,
+  an each-shift commitment becomes due at 09:00 and overdue at 11:00, and every transition is
+  audited. Triggered commitments arm on their spoken condition: when consecutive creatinine draws
+  rise by 0.1 mg/dL or more, the renal medication review promise activates and Workflow proposes
+  holding the next dose pending provider review, citing both the lab pair and the original quote.
+- **Coordination** watches for approved actions and closes the loop across roles. When an
+  escalation or medication hold is approved, it proposes paging the accountable roles (provider,
+  pharmacy, case management), folding related communication commitments (the promised family
+  update) into the evidence. Each approval is coordinated exactly once, keyed by proposal id.
+- **Staffing** solves the assignment problem whenever a patient escalates. Load is
+  acuity-weighted (plus 3 for one-to-one observation, plus 2 for an escalated patient) and the
+  solver minimizes, in order: the maximum nurse load, the standard deviation across nurses, and
+  the number of handoffs, under two hard constraints, nurse-patient ratio caps and
+  infusion-certification matching. It emits the policy-compliant plan alongside an unconstrained
+  comparison plan that the gate visibly blocks, so the cost of the constraints is inspectable.
+  Every report includes before/after load spread and solve time.
+- **Discharge** tracks each patient's discharge barriers and re-forecasts readiness when evidence
+  moves: the same creatinine rise that activates the medication review also worsens the acute
+  kidney injury barrier and pushes the discharge estimate later.
+- **Orchestrator** arbitrates. It ranks the huddle by escalation bucket first, then early-warning
+  score, then acuity within the bucket, attaches the evidence trail to every item, folds in the
+  staffing report, and drafts the per-patient SBAR from the live vitals, labs, and commitments.
+
+Beyond proposals, every rule that fires writes a **decision record** with the rule id and its
+evidence references, so the agent's reasoning is auditable even when no action was warranted.
 
 ## The gate
 
@@ -92,6 +125,32 @@ The runtime (`server/`) has three strictly separated layers; the separation is t
 | **Ontology store** | The live state of the unit: patients, nurses, assignments, commitments, vitals and lab streams, proposals, audit. Mutated only by ingestion events and approved actions. |
 | **Agent engine** | On every mutation, the six agents evaluate the unit and raise proposals; the gate tiers or blocks; the executor applies only what passed both the gate and human approval. |
 | **Ingestion** | Data enters the ontology through an adapter interface. In this repository the adapter is Scenario Replay. In production it is an EHR/device feed (HL7v2/FHIR ADT, vitals telemetry, eMAR); the engine is unchanged by the swap. |
+
+### The ontology store
+
+The ontology is the single source of truth for the unit, held as one typed state tree:
+
+- **Patients**, each carrying conditions, home medications, allergies, acuity, discharge barriers,
+  bed, and assigned nurse, plus their live derived state: current vitals, a trailing window of
+  recent vitals and labs, the computed early-warning score and its trend direction, and a status
+  of `stable`, `watch`, `escalated`, or `recovering`.
+- **Nurses** with their operational competencies: maximum safe patient ratio and infusion (drip)
+  certification, the two facts the staffing constraints and the gate invariants are checked
+  against.
+- **Commitments**, the conversation-derived promises: the verbatim quote, its kind, the owning
+  role, a schedule or trigger, and a lifecycle status (`active`, `due`, `overdue`, `done`,
+  `escalated`) whose every transition is written to the audit trail.
+- **Proposals, decision records, alerts, and audit entries**, the agents' entire output surface,
+  plus the current huddle plan and SBAR draft.
+
+Three disciplines make it trustworthy. First, there is exactly one mutation surface: a small set
+of typed store methods called only by ingestion and by the executor after gate and human approval;
+agents receive deep-cloned snapshots and are physically unable to write. Second, every mutation
+bumps a monotonic sequence number, so the console can poll cheaply and every proposal, decision,
+and audit entry is stamped with the sequence and sim-time at which it happened, giving a total
+order over everything the system ever did. Third, derived facts are recomputed at ingestion (the
+early-warning score and trend on every vitals sample), never cached ahead of the data, so state
+can never disagree with the observations that produced it.
 
 Language models are used in exactly three places (extracting commitments from admission
 transcripts, narrating the huddle plan, and drafting the SBAR) and their output is **language,
