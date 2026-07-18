@@ -32,15 +32,7 @@ async function readErrorMessage(response: Response, path: string): Promise<strin
   return fallback;
 }
 
-async function post(path: string, body?: unknown): Promise<unknown> {
-  const response = await fetch(path, {
-    method: "POST",
-    headers: body !== undefined ? { "Content-Type": "application/json" } : undefined,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
-  if (!response.ok) {
-    throw new Error(await readErrorMessage(response, path));
-  }
+async function parseResponseBody(response: Response): Promise<unknown> {
   const text = await response.text();
   if (!text) return null;
   try {
@@ -50,9 +42,31 @@ async function post(path: string, body?: unknown): Promise<unknown> {
   }
 }
 
+async function get(path: string): Promise<unknown> {
+  const response = await fetch(path);
+  if (!response.ok) {
+    throw new Error(await readErrorMessage(response, path));
+  }
+  return parseResponseBody(response);
+}
+
+async function post(path: string, body?: unknown): Promise<unknown> {
+  const response = await fetch(path, {
+    method: "POST",
+    headers: body !== undefined ? { "Content-Type": "application/json" } : undefined,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+  if (!response.ok) {
+    throw new Error(await readErrorMessage(response, path));
+  }
+  return parseResponseBody(response);
+}
+
 function mockNoop(name: string): void {
   console.warn(`[Glass Brain] command "${name}" is a no-op in mock mode`);
 }
+
+export type LlmStatus = { available: boolean; model: string };
 
 export const commands = {
   async play(source: DataSource): Promise<void> {
@@ -117,5 +131,36 @@ export const commands = {
       return;
     }
     await post(`/api/actions/${proposalId}/deny`, { actor: "charge-rn" });
+  },
+
+  async llmStatus(source: DataSource): Promise<LlmStatus> {
+    if (source === "mock") {
+      return { available: false, model: "" };
+    }
+    const result = await get("/api/llm/status");
+    if (result && typeof result === "object") {
+      const record = result as Record<string, unknown>;
+      return {
+        available: Boolean(record.available),
+        model: typeof record.model === "string" ? record.model : "",
+      };
+    }
+    return { available: false, model: "" };
+  },
+
+  async regenerateHuddleNarrative(source: DataSource): Promise<unknown> {
+    if (source === "mock") {
+      mockNoop("llm/huddle-narrative");
+      return null;
+    }
+    return post("/api/llm/huddle-narrative");
+  },
+
+  async regenerateSbar(source: DataSource): Promise<unknown> {
+    if (source === "mock") {
+      mockNoop("llm/sbar");
+      return null;
+    }
+    return post("/api/llm/sbar");
   },
 };

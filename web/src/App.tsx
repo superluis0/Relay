@@ -26,6 +26,7 @@ export default function App() {
   const [highlightProposal, setHighlightProposal] = useState<string | null>(null);
   const [huddlePlan, setHuddlePlan] = useState(snapshot?.huddle);
   const [commandError, setCommandError] = useState<string | null>(null);
+  const [llmAvailable, setLlmAvailable] = useState(false);
 
   // Default selection: highest EWS patient once snapshot arrives.
   useEffect(() => {
@@ -35,6 +36,22 @@ export default function App() {
     const best = [...snapshot.patients].sort((a, b) => b.ews - a.ews)[0];
     setSelectedId(best?.id ?? null);
   }, [snapshot, selectedId]);
+
+  // Probe language-service availability once on mount (live mode only).
+  useEffect(() => {
+    let cancelled = false;
+    void commands
+      .llmStatus(source)
+      .then((status) => {
+        if (!cancelled) setLlmAvailable(status.available);
+      })
+      .catch(() => {
+        if (!cancelled) setLlmAvailable(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [source]);
 
   // Auto-hide command error notice after 5 seconds.
   useEffect(() => {
@@ -144,6 +161,10 @@ export default function App() {
         unitName={unitName}
         simTime={snapshot.scenario.simTime}
         onPrint={onPrint}
+        llmAvailable={llmAvailable}
+        source={source}
+        onHuddleUpdated={setHuddlePlan}
+        onCommandError={setCommandError}
       />
 
       {snapshot.sbar && (
@@ -151,6 +172,9 @@ export default function App() {
           open={sbarOpen}
           onClose={() => setSbarOpen(false)}
           sbar={snapshot.sbar}
+          llmAvailable={llmAvailable}
+          source={source}
+          onCommandError={setCommandError}
         />
       )}
 

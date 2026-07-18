@@ -1,10 +1,12 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import type { HuddlePlan, NurseFixture, PatientLive } from "@relay/shared";
-import { Printer, X } from "lucide-react";
+import { Printer, Sparkles, X } from "lucide-react";
 
 import { patientLabel } from "../lib/format";
 import { formatSimClock, formatSimDate } from "../lib/format";
 import { useDialogA11y } from "../lib/useDialogA11y";
+import type { DataSource } from "../state/commands";
+import { commands } from "../state/commands";
 
 interface HuddleViewProps {
   open: boolean;
@@ -15,6 +17,16 @@ interface HuddleViewProps {
   unitName: string;
   simTime: string;
   onPrint: () => void;
+  llmAvailable?: boolean;
+  source?: DataSource;
+  onHuddleUpdated?: (plan: HuddlePlan) => void;
+  onCommandError?: (message: string) => void;
+}
+
+function commandErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof Error && err.message.trim()) return err.message;
+  if (typeof err === "string" && err.trim()) return err;
+  return fallback;
 }
 
 export function HuddleView({
@@ -26,13 +38,36 @@ export function HuddleView({
   unitName,
   simTime,
   onPrint,
+  llmAvailable = false,
+  source = "mock",
+  onHuddleUpdated,
+  onCommandError,
 }: HuddleViewProps) {
   const panelRef = useRef<HTMLDivElement>(null);
+  const [regenerating, setRegenerating] = useState(false);
   useDialogA11y(open, onClose, panelRef);
 
   if (!open) return null;
 
   const nurseById = Object.fromEntries(nurses.map((n) => [n.id, n]));
+
+  const onRegenerateNarrative = () => {
+    if (regenerating) return;
+    setRegenerating(true);
+    void commands
+      .regenerateHuddleNarrative(source)
+      .then((result) => {
+        if (result && typeof result === "object") {
+          onHuddleUpdated?.(result as HuddlePlan);
+        }
+      })
+      .catch((err: unknown) => {
+        onCommandError?.(commandErrorMessage(err, "Narrative regeneration failed"));
+      })
+      .finally(() => {
+        setRegenerating(false);
+      });
+  };
 
   return (
     <div className="modal-backdrop print:hidden" role="presentation" onClick={onClose}>
@@ -122,7 +157,21 @@ export function HuddleView({
               </section>
 
               <section>
-                <h3 className="section-title">Narrative</h3>
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="section-title">Narrative</h3>
+                  {llmAvailable && (
+                    <button
+                      type="button"
+                      className="btn btn-ghost"
+                      disabled={regenerating}
+                      onClick={onRegenerateNarrative}
+                      aria-busy={regenerating}
+                    >
+                      <Sparkles size={14} />
+                      {regenerating ? "Generating…" : "Regenerate live"}
+                    </button>
+                  )}
+                </div>
                 <p className="text-sm leading-relaxed text-zinc-300 whitespace-pre-wrap">
                   {huddle.narrative?.trim()
                     ? huddle.narrative
