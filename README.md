@@ -12,8 +12,9 @@ policy gate tiers or blocks it, and the charge nurse approves it. Every step lan
 audit trail.
 
 The on-screen console is deliberately named the **Glass Brain**: it is the observability layer for
-auditing what the agents decided. The product itself is the call, the plan, and the handoff — the
-spoken shift huddle, the escalation the nurse approves, the printed assignment sheet, and the SBAR.
+auditing what the agents decided. The product itself is the plan, the sheet, and the handoff — the
+prioritized shift huddle, the escalation the nurse approves, the printed assignment sheet, and the
+SBAR.
 
 ## Why inpatient nursing
 

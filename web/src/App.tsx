@@ -8,7 +8,6 @@ import { HuddleView } from "./components/HuddleView";
 import { PatientFocus } from "./components/PatientFocus";
 import { SbarPanel } from "./components/SbarPanel";
 import { UnitBoard } from "./components/UnitBoard";
-import { VoiceDock } from "./components/VoiceDock";
 import { buildMockSnapshot, MOCK_UNIT_NAME } from "./dev/mockSnapshot";
 import { commands } from "./state/commands";
 import { useUnitState } from "./state/useUnitState";
@@ -155,7 +154,6 @@ export default function App() {
         />
       )}
 
-      <VoiceDock />
 
       <AssignmentSheet
         unitName={unitName}
