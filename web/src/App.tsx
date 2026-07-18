@@ -197,8 +197,11 @@ export default function App() {
           commitments={snapshot.commitments}
           audit={snapshot.audit}
           focalPatient={focal}
+          simTime={snapshot.scenario.simTime}
+          source={source}
           onFocusProposal={onFocusProposal}
           onSelectPatient={setPinnedId}
+          onCommandError={setCommandError}
         />
       </div>
 

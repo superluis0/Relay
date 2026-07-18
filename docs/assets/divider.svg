@@ -1,0 +1,8 @@
+<svg width="1200" height="24" viewBox="0 0 1200 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <g stroke="#39466f" stroke-width="1">
+    <path d="M40 12h1120"/>
+    <path d="M40 7v10"/>
+    <path d="M1160 7v10"/>
+  </g>
+  <rect x="596" y="8" width="8" height="8" transform="rotate(45 600 12)" fill="none" stroke="#39466f"/>
+</svg>

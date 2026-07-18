@@ -1,0 +1,73 @@
+<svg width="1200" height="290" viewBox="0 0 1200 290" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Commitment lifecycle: quote, commitment, evidence, gate, approval, audit.">
+  <defs>
+    <marker id="arr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0L8 4L0 8" fill="none" stroke="#39466f" stroke-width="1.25"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="290" fill="#09090b"/>
+  <rect x="0.5" y="0.5" width="1199" height="289" stroke="#26262c"/>
+
+  <!-- Registration crosshairs -->
+  <g stroke="#39466f" stroke-width="1">
+    <circle cx="24" cy="24" r="6"/>
+    <path d="M24 14v20M14 24h20"/>
+    <circle cx="1176" cy="266" r="6"/>
+    <path d="M1176 256v20M1166 266h20"/>
+  </g>
+
+  <!-- Title -->
+  <text x="600" y="52" text-anchor="middle" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" letter-spacing="3.5" fill="#9a9aa2">THE COMMITMENT LIFECYCLE</text>
+  <g stroke="#39466f" stroke-width="1">
+    <path d="M430 68h340"/>
+    <path d="M430 63v10"/>
+    <path d="M770 63v10"/>
+  </g>
+
+  <!-- Nodes -->
+  <!-- 6 nodes, each 150 wide, gaps with arrows. Start x=60, pitch 188 -->
+  <g font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace">
+    <!-- QUOTE -->
+    <rect x="60" y="104" width="150" height="64" rx="3" fill="#101013" stroke="#26262c"/>
+    <text x="135" y="132" text-anchor="middle" font-size="13" letter-spacing="2" fill="#f7f7f2">QUOTE</text>
+    <text x="135" y="152" text-anchor="middle" font-size="10" fill="#6e6e76">spoken at bedside</text>
+
+    <!-- COMMITMENT -->
+    <rect x="248" y="104" width="150" height="64" rx="3" fill="#101013" stroke="#26262c"/>
+    <text x="323" y="132" text-anchor="middle" font-size="13" letter-spacing="2" fill="#f7f7f2">COMMITMENT</text>
+    <text x="323" y="152" text-anchor="middle" font-size="10" fill="#6e6e76">owner &#183; schedule &#183; trigger</text>
+
+    <!-- EVIDENCE -->
+    <rect x="436" y="104" width="150" height="64" rx="3" fill="#101013" stroke="#26262c"/>
+    <text x="511" y="132" text-anchor="middle" font-size="13" letter-spacing="2" fill="#f7f7f2">EVIDENCE</text>
+    <text x="511" y="152" text-anchor="middle" font-size="10" fill="#6e6e76">checked vs. live chart</text>
+
+    <!-- GATE (accent) -->
+    <rect x="624" y="104" width="150" height="64" rx="3" fill="#101013" stroke="#3b5fe8" stroke-width="1.5"/>
+    <text x="699" y="132" text-anchor="middle" font-size="13" letter-spacing="2" fill="#3b5fe8" font-weight="bold">GATE</text>
+    <text x="699" y="152" text-anchor="middle" font-size="10" fill="#6e6e76">deterministic &#183; non-LLM</text>
+
+    <!-- APPROVAL -->
+    <rect x="812" y="104" width="150" height="64" rx="3" fill="#101013" stroke="#26262c"/>
+    <text x="887" y="132" text-anchor="middle" font-size="13" letter-spacing="2" fill="#f7f7f2">APPROVAL</text>
+    <text x="887" y="152" text-anchor="middle" font-size="10" fill="#6e6e76">charge RN &#183; human</text>
+
+    <!-- AUDIT -->
+    <rect x="1000" y="104" width="150" height="64" rx="3" fill="#101013" stroke="#26262c"/>
+    <text x="1075" y="132" text-anchor="middle" font-size="13" letter-spacing="2" fill="#f7f7f2">AUDIT</text>
+    <text x="1075" y="152" text-anchor="middle" font-size="10" fill="#6e6e76">immutable trail</text>
+  </g>
+
+  <!-- Connectors -->
+  <g stroke="#39466f" stroke-width="1.25" marker-end="url(#arr)">
+    <path d="M212 136h32"/>
+    <path d="M400 136h32"/>
+    <path d="M588 136h32"/>
+    <path d="M776 136h32"/>
+    <path d="M964 136h32"/>
+  </g>
+
+  <!-- Annotation -->
+  <text x="600" y="216" text-anchor="middle" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#9a9aa2">A promise made out loud becomes an accountable operational object &#8212;</text>
+  <text x="600" y="240" text-anchor="middle" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#f7f7f2">continuously checked against the patient&#8217;s changing chart.</text>
+</svg>

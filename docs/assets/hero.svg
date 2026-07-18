@@ -1,0 +1,81 @@
+<svg width="1200" height="400" viewBox="0 0 1200 400" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Relay — ambient AI turned the clinical conversation into a note. Relay turns it into the running of the unit.">
+  <defs>
+    <linearGradient id="fadeR" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="1"/>
+    </linearGradient>
+    <linearGradient id="fadeL" x1="1" y1="0" x2="0" y2="0">
+      <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="1"/>
+    </linearGradient>
+    <pattern id="halftone" width="14" height="14" patternUnits="userSpaceOnUse">
+      <circle cx="7" cy="7" r="1.6" fill="#39466f"/>
+    </pattern>
+    <mask id="halftoneMaskTR">
+      <rect x="880" y="0" width="320" height="150" fill="url(#fadeR)"/>
+    </mask>
+    <mask id="halftoneMaskBL">
+      <rect x="0" y="290" width="260" height="110" fill="url(#fadeL)"/>
+    </mask>
+  </defs>
+
+  <!-- Ground -->
+  <rect width="1200" height="400" fill="#09090b"/>
+  <rect x="0.5" y="0.5" width="1199" height="399" stroke="#26262c"/>
+
+  <!-- Halftone corners -->
+  <rect x="880" y="0" width="320" height="150" fill="url(#halftone)" mask="url(#halftoneMaskTR)" opacity="0.55"/>
+  <rect x="0" y="290" width="260" height="110" fill="url(#halftone)" mask="url(#halftoneMaskBL)" opacity="0.4"/>
+
+  <!-- Registration crosshairs -->
+  <g stroke="#39466f" stroke-width="1">
+    <circle cx="28" cy="28" r="7"/>
+    <path d="M28 16v24M16 28h24"/>
+    <circle cx="1172" cy="372" r="7"/>
+    <path d="M1172 360v24M1160 372h24"/>
+  </g>
+
+  <!-- Faint vitals trace across the ground -->
+  <polyline points="0,318 90,316 150,320 210,314 260,322 320,310 380,318 430,306 480,316 540,300 600,312 660,296 720,308 770,290 830,302 890,282 950,296 1010,276 1070,290 1130,270 1200,282"
+    stroke="#39466f" stroke-opacity="0.45" stroke-width="1.25" fill="none"/>
+
+  <!-- Kicker -->
+  <text x="96" y="92" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" letter-spacing="3.5" fill="#9a9aa2">UNIT OPERATIONS &#183; INPATIENT NURSING</text>
+
+  <!-- RelayMark (scaled 4x from 24-unit grid) -->
+  <g transform="translate(88,118) scale(4)" stroke="#3b5fe8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 8h8"/>
+    <path d="M11 8l2 8"/>
+    <path d="M13 16h8"/>
+  </g>
+
+  <!-- Wordmark -->
+  <text x="200" y="186" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="76" font-weight="700" letter-spacing="14" fill="#f7f7f2">RELAY</text>
+
+  <!-- Tick-terminal rule -->
+  <g stroke="#39466f" stroke-width="1">
+    <path d="M96 224h560"/>
+    <path d="M96 219v10"/>
+    <path d="M656 219v10"/>
+  </g>
+
+  <!-- Tagline -->
+  <text x="96" y="262" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="21" fill="#9a9aa2">Ambient AI turned the clinical conversation into a note.</text>
+  <text x="96" y="292" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="21" font-weight="600" fill="#f7f7f2">Relay turns it into the running of the unit.</text>
+
+  <!-- Spec strip -->
+  <g font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" letter-spacing="2">
+    <text x="96" y="352" fill="#9a9aa2">SIX AGENTS &#183; DETERMINISTIC POLICY GATE &#183; IMMUTABLE AUDIT</text>
+    <text x="1104" y="352" text-anchor="end" fill="#6e6e76">TYPESCRIPT / EXPRESS / REACT</text>
+  </g>
+
+  <!-- Agent color index, upper right -->
+  <g transform="translate(1032,88)">
+    <rect x="0" y="0" width="12" height="4" fill="#59c2c9"/>
+    <rect x="16" y="0" width="12" height="4" fill="#a78bfa"/>
+    <rect x="32" y="0" width="12" height="4" fill="#4fbf8b"/>
+    <rect x="48" y="0" width="12" height="4" fill="#e8b33d"/>
+    <rect x="64" y="0" width="12" height="4" fill="#e4544a"/>
+    <rect x="80" y="0" width="12" height="4" fill="#8a93a8"/>
+  </g>
+</svg>

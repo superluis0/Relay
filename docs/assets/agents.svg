@@ -1,0 +1,71 @@
+<svg width="1200" height="330" viewBox="0 0 1200 330" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The six Relay agents: Surveillance, Workflow, Coordination, Staffing, Discharge, Orchestrator.">
+  <rect width="1200" height="330" fill="#09090b"/>
+  <rect x="0.5" y="0.5" width="1199" height="329" stroke="#26262c"/>
+
+  <!-- Registration crosshairs -->
+  <g stroke="#39466f" stroke-width="1">
+    <circle cx="24" cy="306" r="6"/>
+    <path d="M24 296v20M14 306h20"/>
+    <circle cx="1176" cy="24" r="6"/>
+    <path d="M1176 14v20M1166 24h20"/>
+  </g>
+
+  <!-- Title -->
+  <text x="600" y="46" text-anchor="middle" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" letter-spacing="3.5" fill="#9a9aa2">SIX AGENTS &#183; PROPOSE ONLY &#183; NEVER ACT</text>
+  <g stroke="#39466f" stroke-width="1">
+    <path d="M410 62h380"/>
+    <path d="M410 57v10"/>
+    <path d="M790 57v10"/>
+  </g>
+
+  <!-- Cards: 3 cols x 2 rows. col x = 60, 446, 832 (w 308); row y = 92, 204 (h 96) -->
+  <g font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace">
+    <!-- Surveillance -->
+    <rect x="60" y="92" width="308" height="96" rx="3" fill="#101013" stroke="#26262c"/>
+    <rect x="60" y="92" width="4" height="96" fill="#59c2c9"/>
+    <text x="84" y="122" font-size="13" letter-spacing="2" fill="#59c2c9">SURVEILLANCE</text>
+    <text x="344" y="122" text-anchor="end" font-size="10" fill="#6e6e76">01</text>
+    <text x="84" y="146" font-size="11" fill="#9a9aa2">Deterioration trends ahead of the</text>
+    <text x="84" y="164" font-size="11" fill="#9a9aa2">early-warning alarm threshold</text>
+
+    <!-- Workflow -->
+    <rect x="446" y="92" width="308" height="96" rx="3" fill="#101013" stroke="#26262c"/>
+    <rect x="446" y="92" width="4" height="96" fill="#a78bfa"/>
+    <text x="470" y="122" font-size="13" letter-spacing="2" fill="#a78bfa">WORKFLOW</text>
+    <text x="730" y="122" text-anchor="end" font-size="10" fill="#6e6e76">02</text>
+    <text x="470" y="146" font-size="11" fill="#9a9aa2">Commitment schedules and triggers;</text>
+    <text x="470" y="164" font-size="11" fill="#9a9aa2">overdue care; medication timing</text>
+
+    <!-- Coordination -->
+    <rect x="832" y="92" width="308" height="96" rx="3" fill="#101013" stroke="#26262c"/>
+    <rect x="832" y="92" width="4" height="96" fill="#4fbf8b"/>
+    <text x="856" y="122" font-size="13" letter-spacing="2" fill="#4fbf8b">COORDINATION</text>
+    <text x="1116" y="122" text-anchor="end" font-size="10" fill="#6e6e76">03</text>
+    <text x="856" y="146" font-size="11" fill="#9a9aa2">Cross-role actions: pharmacy, provider,</text>
+    <text x="856" y="164" font-size="11" fill="#9a9aa2">dietary, case management, transport</text>
+
+    <!-- Staffing -->
+    <rect x="60" y="204" width="308" height="96" rx="3" fill="#101013" stroke="#26262c"/>
+    <rect x="60" y="204" width="4" height="96" fill="#e8b33d"/>
+    <text x="84" y="234" font-size="13" letter-spacing="2" fill="#e8b33d">STAFFING</text>
+    <text x="344" y="234" text-anchor="end" font-size="10" fill="#6e6e76">04</text>
+    <text x="84" y="258" font-size="11" fill="#9a9aa2">Acuity-weighted assignment balance</text>
+    <text x="84" y="276" font-size="11" fill="#9a9aa2">under ratio and competency constraints</text>
+
+    <!-- Discharge -->
+    <rect x="446" y="204" width="308" height="96" rx="3" fill="#101013" stroke="#26262c"/>
+    <rect x="446" y="204" width="4" height="96" fill="#e4544a"/>
+    <text x="470" y="234" font-size="13" letter-spacing="2" fill="#e4544a">DISCHARGE</text>
+    <text x="730" y="234" text-anchor="end" font-size="10" fill="#6e6e76">05</text>
+    <text x="470" y="258" font-size="11" fill="#9a9aa2">Barrier tracking and readiness</text>
+    <text x="470" y="276" font-size="11" fill="#9a9aa2">re-forecasting</text>
+
+    <!-- Orchestrator -->
+    <rect x="832" y="204" width="308" height="96" rx="3" fill="#101013" stroke="#26262c"/>
+    <rect x="832" y="204" width="4" height="96" fill="#8a93a8"/>
+    <text x="856" y="234" font-size="13" letter-spacing="2" fill="#8a93a8">ORCHESTRATOR</text>
+    <text x="1116" y="234" text-anchor="end" font-size="10" fill="#6e6e76">06</text>
+    <text x="856" y="258" font-size="11" fill="#9a9aa2">Arbitration and priority ranking;</text>
+    <text x="856" y="276" font-size="11" fill="#9a9aa2">the huddle plan and the SBAR</text>
+  </g>
+</svg>

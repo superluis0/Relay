@@ -1749,3 +1749,56 @@ body {
 }
 .assignment-move-in { color: var(--accent); }
 .assignment-move-out { color: var(--ink-dim); }
+
+/* Triage cards — the manageable Needs-you queue */
+.triage-card {
+  border: 1px solid color-mix(in oklab, var(--accent) 40%, var(--border));
+  border-left: 3px solid var(--accent);
+  border-radius: 6px;
+  background: color-mix(in oklab, var(--accent) 8%, var(--raised));
+  overflow: hidden;
+}
+.triage-critical {
+  border-left-color: var(--status-escalated);
+  border-color: color-mix(in oklab, var(--status-escalated) 40%, var(--border));
+  background: color-mix(in oklab, var(--status-escalated) 7%, var(--raised));
+}
+.triage-body {
+  display: block;
+  width: 100%;
+  padding: 8px 9px 6px;
+  text-align: left;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+.triage-body:hover, .triage-body:focus-visible { background: rgb(255 255 255 / 0.03); outline: none; }
+.triage-why {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-top: 4px;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--ink-dim);
+}
+.triage-evidence {
+  display: block;
+  margin-top: 4px;
+  font-size: 10px;
+  color: var(--ink-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.triage-actions {
+  display: flex;
+  gap: 6px;
+  padding: 6px 9px 8px;
+  border-top: 1px solid rgb(255 255 255 / 0.05);
+}
+.btn-compact {
+  padding: 3px 9px;
+  font-size: 11px;
+}
