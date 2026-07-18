@@ -144,7 +144,7 @@ body {
 
 .app-grid {
   display: grid;
-  grid-template-columns: minmax(260px, 1fr) minmax(360px, 1.4fr) minmax(280px, 1fr);
+  grid-template-columns: 230px minmax(0, 1fr) 300px;
   gap: 0;
   flex: 1 1 auto;
   min-height: 0;
@@ -577,27 +577,8 @@ body {
   border-color: color-mix(in oklab, #93b0f0 30%, var(--border));
 }
 
-.chip-actions {
-  color: var(--accent);
-  border-color: color-mix(in oklab, var(--accent) 50%, var(--border));
-  background: color-mix(in oklab, var(--accent) 14%, transparent);
-  font-weight: 600;
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-  padding: 0.08rem 0.45rem;
-  line-height: 1.3;
-}
 
-.chip-actions:hover {
-  background: color-mix(in oklab, var(--accent) 24%, transparent);
-  border-color: color-mix(in oklab, var(--accent) 70%, var(--border));
-}
 
-.chip-actions:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
 
 /* Solid accent count badge — reserved for the Pending queue header, the
    loudest count in the Action queue's three-state hierarchy. */
@@ -703,33 +684,9 @@ body {
   border-color: color-mix(in oklab, var(--status-escalated) 45%, var(--border));
 }
 
-/* Bed cards */
-.bed-card {
-  width: 100%;
-  border: 1px solid var(--border);
-  border-radius: 0.45rem;
-  background: var(--raised);
-  padding: 0.55rem 0.6rem;
-  cursor: pointer;
-  transition: border-color 120ms ease, background 120ms ease;
-  border-left-width: 3px;
-  border-left-color: var(--status-stable);
-  text-align: left;
-}
 
-.bed-card:hover {
-  border-color: color-mix(in oklab, var(--rule) 50%, var(--ink-dim));
-}
 
-.bed-card:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
 
-.bed-card-selected {
-  border-color: var(--accent);
-  background: color-mix(in oklab, var(--accent) 14%, var(--raised));
-}
 
 .status-accent-stable {
   border-left-color: var(--status-stable);
@@ -744,12 +701,6 @@ body {
   border-left-color: var(--status-recovering);
 }
 
-/* Escalated patient sparklines use status red (primary series) */
-.bed-card.status-accent-escalated {
-  --spark-spo2: var(--status-escalated);
-  --spark-hr: color-mix(in oklab, var(--status-escalated) 55%, transparent);
-  --spark-temp: color-mix(in oklab, var(--status-escalated) 70%, var(--ink));
-}
 
 .patient-focus-escalated {
   --spark-spo2: var(--status-escalated);
@@ -1056,74 +1007,13 @@ body {
   border-radius: 0.4rem;
 }
 
-/* Agent Mesh — always-visible six-tile strip below the command bar */
-.agent-mesh {
-  display: flex;
-  align-items: stretch;
-  flex-shrink: 0;
-  border-bottom: 1px solid var(--border);
-  background: var(--panel);
-  overflow: hidden;
-}
 
-.agent-tile {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-  flex: 1 1 0;
-  min-width: 0;
-  padding: 0.35rem 0.6rem;
-  border-right: 1px solid var(--border-soft);
-  border-radius: 0;
-  background: transparent;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: background 120ms ease;
-}
 
-.agent-tile:last-child {
-  border-right: none;
-}
 
-.agent-tile:hover {
-  background: color-mix(in oklab, var(--accent) 10%, transparent);
-}
 
-.agent-tile:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
 
-.agent-tile-head {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  min-width: 0;
-}
 
-.agent-tile-name {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ink-dim);
-}
 
-.agent-tile-summary {
-  display: block;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 11px;
-  color: var(--ink-dim);
-}
 
 .agent-presence-dot {
   width: 0.4rem;
@@ -1551,3 +1441,311 @@ body {
   white-space: nowrap;
   border: 0;
 }
+
+/* Floor rail — the unit as geography */
+.floor-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.floor-tile {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 8px 9px;
+  background: var(--panel-2, var(--raised));
+  border: 1px solid var(--border);
+  border-left-width: 3px;
+  border-radius: 6px;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 120ms ease, background 120ms ease;
+}
+
+.floor-tile:hover,
+.floor-tile:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.floor-tile-stable { border-left-color: var(--rule); }
+.floor-tile-watch { border-left-color: var(--status-watch); }
+.floor-tile-escalated {
+  border-left-color: var(--status-escalated);
+  background: color-mix(in oklab, var(--status-escalated) 8%, var(--raised));
+}
+.floor-tile-recovering { border-left-color: var(--status-recovering); }
+
+.floor-tile-focal {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.floor-tile-bed {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.floor-tile-ews {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.floor-tile-watch .floor-tile-ews { color: var(--status-watch); }
+.floor-tile-escalated .floor-tile-ews { color: var(--status-escalated); }
+
+.floor-tile-arrow { font-size: 11px; margin-left: 1px; }
+
+.floor-tile-dot {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.floor-tile-pin {
+  position: absolute;
+  bottom: 4px;
+  right: 5px;
+  color: var(--accent);
+}
+
+.floor-tip {
+  position: fixed;
+  z-index: 60;
+  max-width: 260px;
+  padding: 8px 10px;
+  background: color-mix(in oklab, var(--panel) 96%, #000);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.5);
+  pointer-events: none;
+}
+
+.floor-tip-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+  margin: 0 0 2px;
+}
+
+.floor-tip-line {
+  font-size: 11px;
+  color: var(--ink-dim);
+  margin: 1px 0;
+}
+
+.floor-tip-action { color: var(--accent); }
+
+.chip-bed {
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid var(--border);
+}
+.chip-bed:hover, .chip-bed:focus-visible { border-color: var(--accent); outline: none; }
+.chip-bed-watch { color: var(--status-watch); }
+.chip-bed-escalated { color: var(--status-escalated); border-color: var(--status-escalated); }
+
+/* Attention rail */
+.needs-you-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 9px;
+  background: color-mix(in oklab, var(--accent) 9%, var(--raised));
+  border: 1px solid color-mix(in oklab, var(--accent) 45%, var(--border));
+  border-left: 3px solid var(--accent);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: border-color 120ms ease;
+}
+.needs-you-card:hover, .needs-you-card:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.rail-subtitle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+
+.rail-disclosure {
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 0;
+}
+.rail-disclosure:hover, .rail-disclosure:focus-visible { color: var(--ink); outline: none; }
+
+.blocked-row {
+  border: 1px solid color-mix(in oklab, var(--status-escalated) 35%, var(--border));
+  border-radius: 6px;
+  background: color-mix(in oklab, var(--status-escalated) 6%, var(--raised));
+}
+.blocked-row-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 6px 8px;
+  cursor: pointer;
+  background: none;
+  border: none;
+}
+.blocked-row .proposal-blocked-reason { margin: 0 8px 8px; }
+
+/* Focus column */
+.focus-pin {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 8px;
+  vertical-align: middle;
+  color: var(--accent);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 2px;
+}
+.focus-pin-auto { color: var(--rule); cursor: default; }
+.focus-pin:not(.focus-pin-auto):hover { color: var(--ink); }
+
+/* Agent presence dots (command bar) */
+.agent-dots {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.agent-dot-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.agent-dot-btn:hover, .agent-dot-btn:focus-visible {
+  border-color: var(--border);
+  outline: none;
+}
+.agent-dot-btn .agent-presence-dot {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  width: 5px;
+  height: 5px;
+}
+
+/* Operator drawer */
+.operator-root { position: relative; }
+.btn-icon-active { border-color: var(--accent); color: var(--accent); }
+.operator-drawer {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 70;
+  width: 300px;
+  padding: 12px;
+  background: color-mix(in oklab, var(--panel) 97%, #000);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 10px 32px rgb(0 0 0 / 0.55);
+}
+.operator-form { display: flex; flex-direction: column; gap: 6px; }
+.operator-input {
+  width: 100%;
+  padding: 6px 8px;
+  font-size: 12px;
+  color: var(--ink);
+  background: var(--raised);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+}
+.operator-input:focus-visible { border-color: var(--accent); outline: none; }
+.operator-input::placeholder { color: var(--ink-dim); }
+
+/* SBAR document */
+.sbar-banner {
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 6px;
+  background: var(--raised);
+}
+.sbar-banner-name { font-size: 14px; font-weight: 600; color: var(--ink); margin: 0; }
+.sbar-banner-meta { font-size: 12px; color: var(--ink-dim); margin: 2px 0 0; }
+.sbar-banner-allergies {
+  font-size: 11px;
+  color: var(--status-escalated);
+  margin: 4px 0 0;
+  font-weight: 500;
+}
+.sbar-section {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.sbar-section:last-of-type { border-bottom: none; }
+.sbar-letter {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--accent);
+  border: 1px solid color-mix(in oklab, var(--accent) 55%, var(--border));
+  border-radius: 6px;
+}
+.sbar-section-title {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+  margin: 0 0 3px;
+}
+.sbar-footer {
+  margin-top: 12px;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+
+/* Huddle assignments */
+.assignment-group {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--raised);
+}
+.assignment-moves {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 6px 0 0;
+  font-size: 11px;
+}
+.assignment-move-in { color: var(--accent); }
+.assignment-move-out { color: var(--ink-dim); }

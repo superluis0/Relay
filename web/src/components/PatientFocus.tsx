@@ -1,27 +1,24 @@
-import type {
-  Commitment,
-  NurseFixture,
-  PatientLive,
-  Proposal,
-  DecisionRecord,
-} from "@relay/shared";
+import { useState } from "react";
+import type { Commitment, NurseFixture, PatientLive, Proposal } from "@relay/shared";
+import { ChevronDown, ChevronRight, Pin, PinOff } from "lucide-react";
 
 import { nurseName } from "../lib/format";
-import { AgentActivity } from "./AgentActivity";
 import { CommitmentChain } from "./CommitmentChain";
-import { ProvenanceChip } from "./Chips";
+import { ProposalCard, useArrivalGlow } from "./ProposalCard";
 import { Sparkline } from "./Sparkline";
+import type { DataSource } from "../state/commands";
 
 interface PatientFocusProps {
   patient: PatientLive | null;
-  /** Full patient roster — lets the activity feed resolve patient context for any decision. */
-  patients: PatientLive[];
   nurses: NurseFixture[];
   commitments: Commitment[];
   proposals: Proposal[];
-  decisions: DecisionRecord[];
+  pinned: boolean;
+  highlightProposal?: string | null;
+  source: DataSource;
+  onUnpin: () => void;
   onOpenProposal?: (id: string) => void;
-  onSelectPatient?: (id: string) => void;
+  onCommandError?: (message: string) => void;
 }
 
 function isCreatinineRising(patient: PatientLive): boolean {
@@ -42,9 +39,11 @@ function isAdverseDirection(key: VitalKey, dir: "up" | "down" | "flat"): boolean
   return false;
 }
 
-function trendFromSeries(
-  values: number[],
-): { dir: "up" | "down" | "flat"; arrow: string; label: string } {
+function trendFromSeries(values: number[]): {
+  dir: "up" | "down" | "flat";
+  arrow: string;
+  label: string;
+} {
   if (values.length < 2) {
     return { dir: "flat", arrow: "→", label: "steady" };
   }
@@ -55,16 +54,30 @@ function trendFromSeries(
   return { dir: "flat", arrow: "→", label: "steady" };
 }
 
+/**
+ * The focus column: one patient at full fidelity — and their pending
+ * decisions inline, so the place you read the evidence is the place you act.
+ */
 export function PatientFocus({
   patient,
-  patients,
   nurses,
   commitments,
   proposals,
-  decisions,
+  pinned,
+  highlightProposal,
+  source,
+  onUnpin,
   onOpenProposal,
-  onSelectPatient,
+  onCommandError,
 }: PatientFocusProps) {
+  const [labsOpen, setLabsOpen] = useState(false);
+  const patientPending = patient
+    ? proposals.filter(
+        (p) => p.patientId === patient.id && p.status === "pending" && p.tier >= 2,
+      )
+    : [];
+  const glowing = useArrivalGlow(patientPending.map((p) => p.id));
+
   if (!patient) {
     return (
       <main className="col-panel flex items-center justify-center text-sm text-zinc-500">
@@ -74,12 +87,13 @@ export function PatientFocus({
   }
 
   const patientCommitments = commitments.filter((c) => c.patientId === patient.id);
+  const patientBlocked = proposals.filter(
+    (p) => p.patientId === patient.id && p.status === "blocked",
+  );
   const creatRising = isCreatinineRising(patient);
   const spo2 = patient.recentVitals.map((v) => v.spo2);
   const hr = patient.recentVitals.map((v) => v.hr);
   const temp = patient.recentVitals.map((v) => v.temp);
-
-  // Newest labs first for display, unique-ish rows
   const labs = [...patient.recentLabs].sort((a, b) => b.t.localeCompare(a.t));
 
   return (
@@ -92,15 +106,30 @@ export function PatientFocus({
             <h2 className="text-lg font-semibold tracking-tight text-zinc-50">
               <span className="tabular-nums text-zinc-400 mr-2">{patient.bed}</span>
               {patient.name}
+              {pinned ? (
+                <button
+                  type="button"
+                  className="focus-pin"
+                  title="Following this patient — click to return to auto-follow"
+                  aria-label="Unpin patient"
+                  onClick={onUnpin}
+                >
+                  <Pin size={12} />
+                </button>
+              ) : (
+                <span
+                  className="focus-pin focus-pin-auto"
+                  title="Auto-following the highest-priority patient"
+                >
+                  <PinOff size={12} aria-hidden="true" />
+                </span>
+              )}
             </h2>
-            <p className="mt-1 text-sm text-zinc-300">
-              {patient.admitReason.value}{" "}
-              <ProvenanceChip provenance={patient.admitReason.provenance} />
-            </p>
+            <p className="mt-1 text-sm text-zinc-300">{patient.admitReason.value}</p>
             <p className="mt-1 text-[11px] text-zinc-500">
               {patient.age}
-              {patient.sex === "female" ? "F" : "M"} · RN{" "}
-              {nurseName(nurses, patient.nurseId)} · acuity {patient.acuity}
+              {patient.sex === "female" ? "F" : "M"} · RN {nurseName(nurses, patient.nurseId)} ·
+              acuity {patient.acuity}
             </p>
           </div>
           <div className="flex flex-wrap gap-1">
@@ -156,10 +185,67 @@ export function PatientFocus({
           />
         </div>
         <p className="mt-1 text-[10px] text-zinc-600">Vitals · trailing ~3h window</p>
+      </section>
 
-        <div className="mt-4">
-          <h3 className="section-title mb-1.5">Recent labs</h3>
-          <div className="overflow-x-auto">
+      {(patientPending.length > 0 || patientBlocked.length > 0) && (
+        <section className="panel-section">
+          <h2 className="section-title">Needs decision</h2>
+          <div className="space-y-2">
+            {patientPending.map((p) => (
+              <ProposalCard
+                key={p.id}
+                proposal={p}
+                patients={[patient]}
+                source={source}
+                highlight={p.id === highlightProposal}
+                mode="pending"
+                glow={glowing.has(p.id)}
+                showPatient={false}
+                onCommandError={onCommandError}
+              />
+            ))}
+            {patientBlocked.map((p) => (
+              <ProposalCard
+                key={p.id}
+                proposal={p}
+                patients={[patient]}
+                source={source}
+                highlight={p.id === highlightProposal}
+                mode="blocked"
+                glow={false}
+                showPatient={false}
+                onCommandError={onCommandError}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section className="panel-section">
+        <h2 className="section-title">Commitment chain</h2>
+        <CommitmentChain
+          commitments={patientCommitments}
+          proposals={proposals}
+          onOpenProposal={onOpenProposal}
+        />
+      </section>
+
+      <section className="panel-section">
+        <button
+          type="button"
+          className="rail-subtitle rail-disclosure"
+          onClick={() => setLabsOpen((v) => !v)}
+          aria-expanded={labsOpen}
+        >
+          {labsOpen ? (
+            <ChevronDown size={12} aria-hidden="true" />
+          ) : (
+            <ChevronRight size={12} aria-hidden="true" />
+          )}
+          Recent labs · {labs.length}
+        </button>
+        {labsOpen && (
+          <div className="mt-2 overflow-x-auto">
             <table className="labs-table">
               <thead>
                 <tr>
@@ -177,7 +263,9 @@ export function PatientFocus({
                       <td className="tabular-nums text-zinc-500">{lab.t.slice(0, 10)}</td>
                       <td className={rising ? "font-bold text-amber-200" : ""}>{lab.name}</td>
                       <td className={`tabular-nums ${rising ? "font-bold text-amber-200" : ""}`}>
-                        {typeof lab.value === "number" ? lab.value.toFixed(lab.value < 10 ? 2 : 1) : lab.value}
+                        {typeof lab.value === "number"
+                          ? lab.value.toFixed(lab.value < 10 ? 2 : 1)
+                          : lab.value}
                       </td>
                       <td className="text-zinc-500">{lab.unit}</td>
                     </tr>
@@ -186,29 +274,8 @@ export function PatientFocus({
               </tbody>
             </table>
           </div>
-        </div>
+        )}
       </section>
-
-      <section className="panel-section">
-        <h2 className="section-title">Commitment chain</h2>
-        <CommitmentChain
-          commitments={patientCommitments}
-          proposals={proposals}
-          onOpenProposal={onOpenProposal}
-        />
-      </section>
-
-      <AgentActivity
-        decisions={decisions}
-        patientId={patient.id}
-        proposals={proposals}
-        commitments={commitments}
-        patientBed={patient.bed}
-        patientName={patient.name}
-        patients={patients}
-        onOpenProposal={onOpenProposal}
-        onSelectPatient={onSelectPatient}
-      />
     </main>
   );
 }
@@ -232,8 +299,7 @@ function VitalSpark({
 }) {
   const trend = trendFromSeries(values);
   const adverse = isAdverseDirection(vitalKey, trend.dir);
-  const critical =
-    adverse && (patientStatus === "watch" || patientStatus === "escalated");
+  const critical = adverse && (patientStatus === "watch" || patientStatus === "escalated");
   const trendClass = critical
     ? "vital-trend vital-trend-critical"
     : adverse

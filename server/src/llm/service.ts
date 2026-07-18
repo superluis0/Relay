@@ -269,14 +269,55 @@ export class LanguageService {
   }
 
   private basicSbar(hero: PatientLive): SbarDraft {
-    const vital = hero.currentVitals;
-    return {
-      situation: `${hero.name} in ${hero.bed}: EWS ${hero.ews}; HR ${vital.hr}, RR ${vital.rr}, SpO2 ${vital.spo2}%, BP ${vital.sbp}/${vital.dbp}.`,
-      background: `Admitted for ${hero.admitReason.value}.`,
-      assessment: `Current status is ${hero.status}; recent observations are available in the unit record.`,
-      recommendation: "Rapid-response bedside evaluation.",
-      source: "prewarmed",
-    };
+    return this.draftSbarFor(hero, []);
+  }
+
+  /**
+   * Deterministic SBAR draft for ANY patient on the unit — the on-demand
+   * handoff document. Display-only: never mutates state, never calls the
+   * language API.
+   */
+  draftSbarFor(patient: PatientLive, commitments: Commitment[]): SbarDraft {
+    const vital = patient.currentVitals;
+    const sexWord = patient.sex === "female" ? "female" : "male";
+    const allergies = patient.allergies.map((allergy) => allergy.value);
+    const conditions = patient.conditions.slice(0, 3).map((condition) => condition.value);
+    const creat = patient.recentLabs
+      .filter((lab) => lab.name === "creatinine")
+      .sort((a, b) => a.t.localeCompare(b.t));
+    const latestCreat = creat[creat.length - 1];
+    const overdue = commitments.filter((commitment) => commitment.status === "overdue");
+    const trendWord =
+      patient.ewsTrend === "rising" ? "rising" : patient.ewsTrend === "falling" ? "improving" : "steady";
+
+    const situation =
+      `${patient.name}, ${patient.age}-year-old ${sexWord} in bed ${patient.bed}. ` +
+      `Early-warning score ${patient.ews} and ${trendWord}; ` +
+      `HR ${vital.hr}, RR ${vital.rr}, SpO2 ${vital.spo2}%${vital.supplementalO2 ? " on supplemental oxygen" : ""}, ` +
+      `BP ${vital.sbp}/${vital.dbp}, temp ${vital.temp}.`;
+
+    const background =
+      `Admitted for ${patient.admitReason.value}. ` +
+      (conditions.length ? `History includes ${conditions.join(", ")}. ` : "") +
+      (allergies.length ? `Allergies: ${allergies.join(", ")}. ` : "No listed allergies. ") +
+      `Nursing acuity ${patient.acuity} of 5.`;
+
+    const assessment =
+      `Current status is ${patient.status}. ` +
+      (latestCreat ? `Most recent creatinine ${latestCreat.value.toFixed(2)} mg/dL. ` : "") +
+      (overdue.length
+        ? `${overdue.length} tracked care commitment${overdue.length === 1 ? " is" : "s are"} overdue. `
+        : "Tracked care commitments are on schedule. ") +
+      `Trend surveillance is active.`;
+
+    const recommendation =
+      patient.status === "escalated"
+        ? "Continue rapid-response involvement; reassess response to interventions and review medications against the latest labs before further doses."
+        : patient.status === "watch"
+          ? "Increase observation frequency, verify commitment schedules are current, and notify the provider if the trend continues."
+          : "Continue the current plan of care with routine monitoring per unit standard.";
+
+    return { situation, background, assessment, recommendation, source: "prewarmed" };
   }
 }
 

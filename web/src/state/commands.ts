@@ -163,4 +163,31 @@ export const commands = {
     }
     return post("/api/llm/sbar");
   },
+
+  /** Live intake: admit a patient mid-run. */
+  async admitPatient(
+    source: DataSource,
+    body: {
+      name: string;
+      age: number;
+      sex: "male" | "female";
+      admitReason: string;
+      acuity?: number;
+    },
+  ): Promise<unknown> {
+    if (source === "preview") {
+      previewNoop("patients/admit");
+      return null;
+    }
+    return post("/api/patients", body);
+  },
+
+  /** On-demand deterministic SBAR draft for any patient. */
+  async fetchSbarFor(source: DataSource, patientId: string): Promise<unknown> {
+    if (source === "preview") {
+      previewNoop(`sbar/${patientId}`);
+      return null;
+    }
+    return get(`/api/sbar/${patientId}`);
+  },
 };

@@ -1,16 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { AgentId } from "@relay/shared";
+import type { AgentId, PatientLive } from "@relay/shared";
 
-import { ActionQueue } from "./components/ActionQueue";
 import { AgentDetail } from "./components/AgentDetail";
-import { AgentMesh } from "./components/AgentMesh";
 import { AssignmentSheet } from "./components/AssignmentSheet";
-import { AuditLog } from "./components/AuditLog";
+import { AttentionRail } from "./components/AttentionRail";
 import { CommandBar } from "./components/CommandBar";
+import { FloorRail } from "./components/FloorRail";
 import { HuddleView } from "./components/HuddleView";
 import { PatientFocus } from "./components/PatientFocus";
 import { SbarPanel } from "./components/SbarPanel";
-import { UnitBoard } from "./components/UnitBoard";
 import { buildPreviewSnapshot } from "./dev/previewSnapshot";
 import { commands } from "./state/commands";
 import { useUnitState } from "./state/useUnitState";
@@ -21,9 +19,16 @@ function commandErrorMessage(err: unknown, fallback: string): string {
   return fallback;
 }
 
+/** Auto-follow priority: escalated, then watch, then early-warning score, then acuity. */
+function focalPriority(patient: PatientLive): number {
+  const statusRank =
+    patient.status === "escalated" ? 3 : patient.status === "watch" ? 2 : 1;
+  return statusRank * 10_000 + patient.ews * 100 + patient.acuity;
+}
+
 export default function App() {
   const { snapshot, source } = useUnitState();
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [pinnedId, setPinnedId] = useState<string | null>(null);
   const [huddleOpen, setHuddleOpen] = useState(false);
   const [sbarOpen, setSbarOpen] = useState(false);
   const [openAgent, setOpenAgent] = useState<AgentId | null>(null);
@@ -35,17 +40,15 @@ export default function App() {
   /** Auto-play once per runId in live mode at the first bookmark (fresh run). */
   const autoPlayedRunRef = useRef<string | null>(null);
 
-  // Default selection: highest EWS patient once snapshot arrives.
   useEffect(() => {
     if (!snapshot) return;
     setHuddlePlan(snapshot.huddle);
-    if (selectedId && snapshot.patients.some((p) => p.id === selectedId)) return;
-    const best = [...snapshot.patients].sort((a, b) => b.ews - a.ews)[0];
-    setSelectedId(best?.id ?? null);
-  }, [snapshot, selectedId]);
+    if (pinnedId && !snapshot.patients.some((p) => p.id === pinnedId)) {
+      setPinnedId(null);
+    }
+  }, [snapshot, pinnedId]);
 
   // LIVE ambient drift: play once at speed 2 when a fresh run lands.
-  // Never in preview mode; once per runId; never overrides a user pause mid-run.
   useEffect(() => {
     if (source !== "live" || !snapshot) return;
     if (autoPlayedRunRef.current === snapshot.runId) return;
@@ -56,13 +59,10 @@ export default function App() {
       autoPlayedRunRef.current = runId;
       return;
     }
-
-    // Already playing or advanced past start — mark handled, do not auto-play.
     if (scenario.playing || scenario.simTime !== firstBookmark.simTime) {
       autoPlayedRunRef.current = runId;
       return;
     }
-
     autoPlayedRunRef.current = runId;
     void commands.play("live", { speed: 2 }).catch((err: unknown) => {
       setCommandError(commandErrorMessage(err, "Auto-play failed"));
@@ -92,13 +92,17 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [commandError]);
 
-  const selected = useMemo(
-    () => snapshot?.patients.find((p) => p.id === selectedId) ?? null,
-    [snapshot, selectedId],
-  );
+  // Focus follows risk unless the operator has pinned a patient.
+  const focal = useMemo(() => {
+    if (!snapshot) return null;
+    if (pinnedId) {
+      const pinned = snapshot.patients.find((p) => p.id === pinnedId);
+      if (pinned) return pinned;
+    }
+    return [...snapshot.patients].sort((a, b) => focalPriority(b) - focalPriority(a))[0] ?? null;
+  }, [snapshot, pinnedId]);
 
   const openHuddle = async () => {
-    // Always open the dialog on click; plan data fills in from command / snapshot.
     setHuddleOpen(true);
     try {
       const result = await commands.huddle(source);
@@ -117,9 +121,16 @@ export default function App() {
     window.print();
   };
 
-  const onOpenProposal = (id: string) => {
+  /** Pointer semantics: reviewing a proposal means focusing its patient. */
+  const onFocusProposal = (id: string) => {
+    const proposal = snapshot?.proposals.find((p) => p.id === id);
+    if (proposal?.patientId) setPinnedId(proposal.patientId);
     setHighlightProposal(id);
-    document.getElementById(`proposal-${id}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    window.setTimeout(() => {
+      document
+        .getElementById(`proposal-${id}`)
+        ?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }, 80);
   };
 
   if (!snapshot) {
@@ -142,60 +153,53 @@ export default function App() {
         patients={snapshot.patients}
         nurses={snapshot.nurses}
         proposals={snapshot.proposals}
+        decisions={snapshot.decisions}
         hasSbar={Boolean(snapshot.sbar)}
         onOpenHuddle={() => void openHuddle()}
         onOpenSbar={() => setSbarOpen(true)}
+        onOpenAgent={setOpenAgent}
         onCommandError={setCommandError}
       />
 
-      <AgentMesh
-        decisions={snapshot.decisions}
-        proposals={snapshot.proposals}
-        simTime={snapshot.scenario.simTime}
-        onOpenAgent={setOpenAgent}
-      />
-
       {commandError && (
-        <div
-          className="command-error-notice print:hidden"
-          role="alert"
-          title={commandError}
-        >
+        <div className="command-error-notice print:hidden" role="alert" title={commandError}>
           {commandError}
         </div>
       )}
 
       <div className="app-grid print:hidden">
-        <UnitBoard
+        <FloorRail
           patients={snapshot.patients}
           nurses={snapshot.nurses}
           proposals={snapshot.proposals}
-          selectedId={selectedId}
-          onSelect={setSelectedId}
-          onOpenProposal={onOpenProposal}
+          focalId={focal?.id ?? null}
+          pinnedId={pinnedId}
+          onPin={setPinnedId}
         />
 
         <PatientFocus
-          patient={selected}
-          patients={snapshot.patients}
+          patient={focal}
           nurses={snapshot.nurses}
           commitments={snapshot.commitments}
           proposals={snapshot.proposals}
-          decisions={snapshot.decisions}
-          onOpenProposal={onOpenProposal}
-          onSelectPatient={setSelectedId}
+          pinned={Boolean(pinnedId)}
+          highlightProposal={highlightProposal}
+          source={source}
+          onUnpin={() => setPinnedId(null)}
+          onOpenProposal={onFocusProposal}
+          onCommandError={setCommandError}
         />
 
-        <aside className="col-panel overflow-y-auto flex flex-col">
-          <ActionQueue
-            proposals={snapshot.proposals}
-            patients={snapshot.patients}
-            source={source}
-            highlightId={highlightProposal}
-            onCommandError={setCommandError}
-          />
-          <AuditLog audit={snapshot.audit} />
-        </aside>
+        <AttentionRail
+          proposals={snapshot.proposals}
+          patients={snapshot.patients}
+          decisions={snapshot.decisions}
+          commitments={snapshot.commitments}
+          audit={snapshot.audit}
+          focalPatient={focal}
+          onFocusProposal={onFocusProposal}
+          onSelectPatient={setPinnedId}
+        />
       </div>
 
       <HuddleView
@@ -213,16 +217,17 @@ export default function App() {
         onCommandError={setCommandError}
       />
 
-      {snapshot.sbar && (
-        <SbarPanel
-          open={sbarOpen}
-          onClose={() => setSbarOpen(false)}
-          sbar={snapshot.sbar}
-          llmAvailable={llmAvailable}
-          source={source}
-          onCommandError={setCommandError}
-        />
-      )}
+      <SbarPanel
+        open={sbarOpen}
+        onClose={() => setSbarOpen(false)}
+        sbar={snapshot.sbar ?? null}
+        patients={snapshot.patients}
+        focalId={focal?.id ?? null}
+        simTime={snapshot.scenario.simTime}
+        llmAvailable={llmAvailable}
+        source={source}
+        onCommandError={setCommandError}
+      />
 
       <AgentDetail
         agent={openAgent}
@@ -231,8 +236,8 @@ export default function App() {
         patients={snapshot.patients}
         commitments={snapshot.commitments}
         onClose={() => setOpenAgent(null)}
-        onOpenProposal={onOpenProposal}
-        onSelectPatient={setSelectedId}
+        onOpenProposal={onFocusProposal}
+        onSelectPatient={setPinnedId}
       />
 
       <AssignmentSheet

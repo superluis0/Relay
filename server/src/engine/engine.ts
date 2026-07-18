@@ -54,6 +54,89 @@ export class NightingaleEngine {
     return this.state();
   }
 
+  /**
+   * Live intake: admit a patient mid-run. Deterministic placement — the next
+   * free bed number and the least-loaded eligible nurse (ratio headcount cap;
+   * infusion certification when the admission requires it). The agents pick
+   * the new patient up on the same pass.
+   */
+  admitPatient(input: {
+    name: string;
+    age: number;
+    sex: "male" | "female";
+    admitReason: string;
+    acuity?: 1 | 2 | 3 | 4 | 5;
+    requiresDripCert?: boolean;
+    baselineVitals?: Partial<PatientFixture["baselineVitals"]>;
+  }): UnitStateSnapshot {
+    const state = this.store.snapshot();
+    const acuity = input.acuity ?? 2;
+    const requiresDripCert = input.requiresDripCert ?? false;
+
+    const usedBeds = new Set(state.patients.map((patient) => patient.bed));
+    let bedNumber = state.patients.length + 1;
+    while (usedBeds.has(`B${bedNumber}`)) bedNumber += 1;
+    const bed = `B${bedNumber}`;
+
+    const eligible = state.nurses.filter((nurse) => {
+      if (requiresDripCert && !nurse.dripCertified) return false;
+      const headcount = state.patients.filter((patient) => patient.nurseId === nurse.id).length;
+      return headcount < nurse.maxRatio;
+    });
+    if (eligible.length === 0) {
+      throw new RuntimeHttpError(409, "No eligible nurse has capacity for this admission.");
+    }
+    const load = (nurseId: string) =>
+      state.patients
+        .filter((patient) => patient.nurseId === nurseId)
+        .reduce((sum, patient) => sum + patient.acuity, 0);
+    const assigned = [...eligible].sort(
+      (left, right) => load(left.id) - load(right.id) || left.id.localeCompare(right.id),
+    )[0]!;
+
+    const baseline: PatientFixture["baselineVitals"] = {
+      t: state.scenario.simTime,
+      hr: 80,
+      rr: 16,
+      temp: 37,
+      spo2: 97,
+      sbp: 120,
+      dbp: 70,
+      supplementalO2: false,
+      ...input.baselineVitals,
+    };
+
+    const fixture: PatientFixture = {
+      id: this.store.nextId("pt"),
+      bed,
+      name: input.name,
+      age: input.age,
+      sex: input.sex,
+      admitReason: { value: input.admitReason, provenance: "synthetic", sourceRef: "live intake" },
+      conditions: [],
+      allergies: [],
+      meds: [],
+      acuity,
+      nurseId: assigned.id,
+      oneToOne: false,
+      requiresDripCert,
+      baselineVitals: baseline,
+      commitments: [],
+      dischargeBarriers: [],
+    };
+    this.store.addPatient(fixture);
+    this.store.addAudit({
+      actor: "intake",
+      action: `Admitted ${input.name} to ${bed}; assigned RN ${assigned.name}.`,
+      writeBack: "Admission recorded to unit census (simulated write-back).",
+    });
+    // Seed the vitals stream with the baseline sample so trend windows start.
+    return this.ingest({
+      simTime: state.scenario.simTime,
+      vitals: [{ patientId: fixture.id, sample: baseline }],
+    });
+  }
+
   setPlaying(playing: boolean, speed?: number): void {
     this.store.setPlaying(playing, speed);
   }

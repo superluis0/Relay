@@ -177,6 +177,22 @@ export class OntologyStore {
     }
   }
 
+  /** Live intake: add a newly admitted patient to the unit mid-run. */
+  addPatient(fixture: PatientFixture): void {
+    const initialVitals = clone(fixture.baselineVitals);
+    this.state.patients.push({
+      ...clone(fixture),
+      commitments: [],
+      currentVitals: initialVitals,
+      recentVitals: [],
+      recentLabs: [],
+      ews: calculateEws(initialVitals),
+      ewsTrend: "stable",
+      status: "stable",
+    });
+    this.bump();
+  }
+
   replacePatientCommitments(patientId: string, commitments: Commitment[]): void {
     this.state.commitments = [
       ...this.state.commitments.filter((commitment) => commitment.patientId !== patientId),

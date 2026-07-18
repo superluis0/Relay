@@ -157,6 +157,76 @@ export function HuddleView({
               </section>
 
               <section>
+                <h3 className="section-title">Assignments</h3>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {[...nurses]
+                    .sort((a, b) =>
+                      a.role === b.role
+                        ? a.name.localeCompare(b.name)
+                        : a.role === "charge"
+                          ? -1
+                          : 1,
+                    )
+                    .map((nurse) => {
+                      const assigned = patients
+                        .filter((p) => p.nurseId === nurse.id)
+                        .sort((a, b) =>
+                          a.bed.localeCompare(b.bed, undefined, { numeric: true }),
+                        );
+                      const load = assigned.reduce((sum, p) => sum + p.acuity, 0);
+                      const movesIn = huddle.staffing.moves.filter((m) => m.to === nurse.id);
+                      const movesOut = huddle.staffing.moves.filter((m) => m.from === nurse.id);
+                      return (
+                        <div key={nurse.id} className="assignment-group">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-sm font-medium text-zinc-100">
+                              {nurse.name}
+                              <span className="ml-1.5 text-[10px] uppercase tracking-wide text-zinc-500">
+                                {nurse.role}
+                                {nurse.dripCertified ? " · infusion" : ""}
+                              </span>
+                            </span>
+                            <span className="tabular-nums text-xs text-zinc-400">
+                              load {load}/{nurse.maxRatio}
+                            </span>
+                          </div>
+                          <ul className="mt-1.5 space-y-0.5">
+                            {assigned.map((p) => (
+                              <li key={p.id} className="flex items-baseline gap-2 text-xs">
+                                <span className="tabular-nums font-medium text-zinc-200">
+                                  {p.bed}
+                                </span>
+                                <span className="min-w-0 flex-1 truncate text-zinc-300">
+                                  {p.name}
+                                </span>
+                                <span className="tabular-nums text-zinc-500">a{p.acuity}</span>
+                              </li>
+                            ))}
+                            {assigned.length === 0 && (
+                              <li className="text-[11px] text-zinc-600">no assigned beds</li>
+                            )}
+                          </ul>
+                          {(movesIn.length > 0 || movesOut.length > 0) && (
+                            <p className="assignment-moves">
+                              {movesIn.map((m, i) => (
+                                <span key={`in-${i}`} className="assignment-move-in">
+                                  + {m.bed} incoming
+                                </span>
+                              ))}
+                              {movesOut.map((m, i) => (
+                                <span key={`out-${i}`} className="assignment-move-out">
+                                  − {m.bed} to {nurseById[m.to]?.name ?? m.to}
+                                </span>
+                              ))}
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })}
+                </div>
+              </section>
+
+              <section>
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="section-title">Narrative</h3>
                   {llmAvailable && (

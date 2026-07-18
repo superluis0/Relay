@@ -87,6 +87,75 @@ export function createApp(runtime: NightingaleRuntime = createRuntime()): expres
     });
     response.json({ source: extraction.source, commitments });
   });
+  app.get("/api/sbar/:patientId", (request, response) => {
+    const state = runtime.state();
+    const patient = state.patients.find((candidate) => candidate.id === request.params.patientId);
+    if (!patient) throw new RuntimeHttpError(404, "Unknown patient.");
+    const commitments = state.commitments.filter((item) => item.patientId === patient.id);
+    response.json(languageService.draftSbarFor(patient, commitments));
+  });
+  app.post("/api/patients", (request, response) => {
+    const body = request.body ?? {};
+    const name = typeof body.name === "string" ? body.name.trim() : "";
+    const age = Number(body.age);
+    const sex = body.sex === "female" || body.sex === "male" ? body.sex : undefined;
+    const admitReason = typeof body.admitReason === "string" ? body.admitReason.trim() : "";
+    if (!name || !admitReason || !sex || !Number.isFinite(age) || age <= 0 || age > 130) {
+      throw new RuntimeHttpError(
+        400,
+        "Body must include name, age (1-130), sex (male|female), and admitReason.",
+      );
+    }
+    const acuity = [1, 2, 3, 4, 5].includes(body.acuity) ? body.acuity : undefined;
+    response.json(
+      runtime.engine.admitPatient({
+        name,
+        age: Math.round(age),
+        sex,
+        admitReason,
+        acuity,
+        requiresDripCert: body.requiresDripCert === true,
+        baselineVitals:
+          body.baselineVitals && typeof body.baselineVitals === "object"
+            ? body.baselineVitals
+            : undefined,
+      }),
+    );
+  });
+  app.post("/api/patients/:id/vitals", (request, response) => {
+    const state = runtime.state();
+    const patient = state.patients.find((candidate) => candidate.id === request.params.id);
+    if (!patient) throw new RuntimeHttpError(404, "Unknown patient.");
+    const body = request.body ?? {};
+    const numeric = (key: string, fallback: number, min: number, max: number): number => {
+      const raw = body[key];
+      if (raw === undefined || raw === null) return fallback;
+      const value = Number(raw);
+      if (!Number.isFinite(value) || value < min || value > max) {
+        throw new RuntimeHttpError(400, `Field ${key} must be a number between ${min} and ${max}.`);
+      }
+      return value;
+    };
+    const sample = {
+      t: state.scenario.simTime,
+      hr: numeric("hr", patient.currentVitals.hr, 10, 300),
+      rr: numeric("rr", patient.currentVitals.rr, 2, 80),
+      temp: numeric("temp", patient.currentVitals.temp, 30, 45),
+      spo2: numeric("spo2", patient.currentVitals.spo2, 40, 100),
+      sbp: numeric("sbp", patient.currentVitals.sbp, 40, 300),
+      dbp: numeric("dbp", patient.currentVitals.dbp, 20, 200),
+      supplementalO2:
+        typeof body.supplementalO2 === "boolean"
+          ? body.supplementalO2
+          : patient.currentVitals.supplementalO2,
+    };
+    response.json(
+      runtime.engine.ingest({
+        simTime: state.scenario.simTime,
+        vitals: [{ patientId: patient.id, sample }],
+      }),
+    );
+  });
   app.post("/api/actions/:id/approve", (request, response) => {
     response.json(runtime.engine.approve(request.params.id, actorFrom(request.body)));
   });

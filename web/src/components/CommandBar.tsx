@@ -1,23 +1,18 @@
 import type {
-  ChapterId,
+  AgentId,
+  DecisionRecord,
   NurseFixture,
   PatientLive,
   Proposal,
   ScenarioStatus,
 } from "@relay/shared";
-import {
-  Pause,
-  Play,
-  RotateCcw,
-  SkipForward,
-  Users,
-  FileText,
-} from "lucide-react";
+import { FileText, Users } from "lucide-react";
 
+import { AGENTS } from "../lib/agents";
 import type { DataSource } from "../state/commands";
-import { commands } from "../state/commands";
 import { formatSimClock } from "../lib/format";
 import { RelayMark } from "./Brand";
+import { OperatorDrawer } from "./OperatorDrawer";
 
 interface CommandBarProps {
   unitName: string;
@@ -27,16 +22,12 @@ interface CommandBarProps {
   patients: PatientLive[];
   nurses: NurseFixture[];
   proposals: Proposal[];
+  decisions: DecisionRecord[];
   hasSbar: boolean;
   onOpenHuddle: () => void;
   onOpenSbar: () => void;
+  onOpenAgent: (agent: AgentId) => void;
   onCommandError?: (message: string) => void;
-}
-
-function commandErrorMessage(err: unknown, fallback: string): string {
-  if (err instanceof Error && err.message.trim()) return err.message;
-  if (typeof err === "string" && err.trim()) return err;
-  return fallback;
 }
 
 function clamp(n: number, min: number, max: number): number {
@@ -44,11 +35,9 @@ function clamp(n: number, min: number, max: number): number {
 }
 
 function stdev(values: number[]): number {
-  if (values.length === 0) return 0;
-  if (values.length === 1) return 0;
+  if (values.length <= 1) return 0;
   const mean = values.reduce((a, b) => a + b, 0) / values.length;
-  const variance =
-    values.reduce((acc, v) => acc + (v - mean) ** 2, 0) / values.length;
+  const variance = values.reduce((acc, v) => acc + (v - mean) ** 2, 0) / values.length;
   return Math.sqrt(variance);
 }
 
@@ -67,21 +56,14 @@ export function computeUnitStats(
 } {
   const census = patients.length;
   const rn = nurses.length;
-  const pending = proposals.filter(
-    (p) => p.status === "pending" && p.tier >= 2,
-  ).length;
+  const pending = proposals.filter((p) => p.status === "pending" && p.tier >= 2).length;
   const escalatedCount = patients.filter((p) => p.status === "escalated").length;
   const avgEws =
-    patients.length === 0
-      ? 0
-      : patients.reduce((sum, p) => sum + p.ews, 0) / patients.length;
+    patients.length === 0 ? 0 : patients.reduce((sum, p) => sum + p.ews, 0) / patients.length;
 
   const nurseLoads = nurses.map((n) =>
-    patients
-      .filter((p) => p.nurseId === n.id)
-      .reduce((sum, p) => sum + p.acuity, 0),
+    patients.filter((p) => p.nurseId === n.id).reduce((sum, p) => sum + p.acuity, 0),
   );
-  // If no nurses, treat load stdev as 0
   const loadStdev = stdev(nurseLoads);
 
   const stress = clamp(
@@ -91,8 +73,7 @@ export function computeUnitStats(
   );
 
   const hasPendingRrt = proposals.some(
-    (p) =>
-      p.status === "pending" && p.kind === "escalate-rapid-response",
+    (p) => p.status === "pending" && p.kind === "escalate-rapid-response",
   );
   const hasWatch = patients.some((p) => p.status === "watch");
 
@@ -103,6 +84,35 @@ export function computeUnitStats(
   return { census, rn, pending, stress, phase };
 }
 
+/** Agents "present" — decision or proposal — within this many sim-minutes of the clock. */
+const PRESENCE_WINDOW_MINUTES = 30;
+
+function minutesApart(a: string, b: string): number {
+  const ta = new Date(a).getTime();
+  const tb = new Date(b).getTime();
+  if (Number.isNaN(ta) || Number.isNaN(tb)) return Infinity;
+  return Math.abs(ta - tb) / 60_000;
+}
+
+function isAgentActive(
+  agent: AgentId,
+  decisions: DecisionRecord[],
+  proposals: Proposal[],
+  simTime: string,
+): boolean {
+  if (
+    decisions.some(
+      (d) => d.agent === agent && minutesApart(d.simTime, simTime) <= PRESENCE_WINDOW_MINUTES,
+    )
+  ) {
+    return true;
+  }
+  return proposals.some(
+    (p) =>
+      p.agent === agent && minutesApart(p.createdSimTime, simTime) <= PRESENCE_WINDOW_MINUTES,
+  );
+}
+
 export function CommandBar({
   unitName,
   runId,
@@ -111,22 +121,14 @@ export function CommandBar({
   patients,
   nurses,
   proposals,
+  decisions,
   hasSbar,
   onOpenHuddle,
   onOpenSbar,
+  onOpenAgent,
   onCommandError,
 }: CommandBarProps) {
-  const currentIndex = scenario.bookmarks.findIndex(
-    (b) => b.label === scenario.currentBookmark,
-  );
-
   const stats = computeUnitStats(patients, nurses, proposals);
-
-  const runCommand = (action: () => Promise<unknown>, fallback: string) => {
-    void action().catch((err: unknown) => {
-      onCommandError?.(commandErrorMessage(err, fallback));
-    });
-  };
 
   const phaseLabel =
     stats.phase === "escalation"
@@ -171,13 +173,10 @@ export function CommandBar({
             <span className="stat-tile-label">Pending</span>
             <span className="stat-tile-value tabular-nums">{stats.pending}</span>
           </div>
-          <div className="stat-tile" title={`STRESS ${stats.stress}`}>
-            <span className="stat-tile-label">STRESS</span>
+          <div className="stat-tile" title={`STRESS ${stats.stress} — early-warning burden, escalations, waiting decisions, and load spread combined`}>
+            <span className="stat-tile-label">Stress</span>
             <span className="stat-tile-value tabular-nums">{stats.stress}</span>
-            <span
-              className={`stat-stress-bar ${stressBarClass}`}
-              aria-hidden="true"
-            >
+            <span className={`stat-stress-bar ${stressBarClass}`} aria-hidden="true">
               <span style={{ width: `${stats.stress}%` }} />
             </span>
           </div>
@@ -187,7 +186,36 @@ export function CommandBar({
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <nav className="agent-dots" aria-label="Agent presence">
+          {Object.values(AGENTS).map((meta) => {
+            const Icon = meta.Icon;
+            const active = isAgentActive(meta.id, decisions, proposals, scenario.simTime);
+            return (
+              <button
+                key={meta.id}
+                type="button"
+                className="agent-dot-btn"
+                title={meta.label}
+                aria-label={`Open ${meta.label} activity`}
+                onClick={() => onOpenAgent(meta.id)}
+              >
+                <span
+                  className="agent-glyph"
+                  style={{ color: meta.accent, background: meta.accentSoft }}
+                >
+                  <Icon size={12} />
+                </span>
+                <span
+                  className={`agent-presence-dot${active ? " agent-presence-active" : ""}`}
+                  style={active ? { background: meta.accent, color: meta.accent } : undefined}
+                  aria-hidden="true"
+                />
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="ml-auto flex flex-wrap items-center gap-1.5">
           <time
             className="sim-clock tabular-nums"
             dateTime={scenario.simTime}
@@ -196,72 +224,6 @@ export function CommandBar({
             {formatSimClock(scenario.simTime)}
           </time>
           <span className={`source-badge source-${source}`}>{source}</span>
-          <span className="truncate text-[11px] font-mono text-zinc-600" title={runId}>
-            {runId}
-          </span>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5 ml-auto">
-          <span className="mr-1 text-[10px] uppercase tracking-wider text-zinc-600">
-            Scenario Replay
-          </span>
-          <button
-            type="button"
-            className="btn btn-icon"
-            title={scenario.playing ? "Pause" : "Play"}
-            onClick={() =>
-              runCommand(
-                () => (scenario.playing ? commands.pause(source) : commands.play(source)),
-                scenario.playing ? "Pause failed" : "Play failed",
-              )
-            }
-          >
-            {scenario.playing ? <Pause size={14} /> : <Play size={14} />}
-          </button>
-          <button
-            type="button"
-            className="btn btn-icon"
-            title="Step"
-            onClick={() => runCommand(() => commands.step(source), "Step failed")}
-          >
-            <SkipForward size={14} />
-          </button>
-          <label className="flex items-center gap-1 text-[11px] text-zinc-400">
-            <span className="sr-only">Bookmark</span>
-            <select
-              className="bookmark-select"
-              value={scenario.currentBookmark}
-              onChange={(e) =>
-                runCommand(
-                  () => commands.seek(source, e.target.value as ChapterId),
-                  "Seek failed",
-                )
-              }
-            >
-              {scenario.bookmarks.map((b, index) => {
-                // Only disable strictly earlier bookmarks; current remains selectable.
-                const isPast = currentIndex >= 0 && index < currentIndex;
-                return (
-                  <option
-                    key={b.label}
-                    value={b.label}
-                    disabled={isPast}
-                    title={isPast ? "Reset to revisit earlier moments" : undefined}
-                  >
-                    {b.label}
-                  </option>
-                );
-              })}
-            </select>
-          </label>
-          <button
-            type="button"
-            className="btn btn-icon"
-            title="Reset"
-            onClick={() => runCommand(() => commands.reset(source), "Reset failed")}
-          >
-            <RotateCcw size={14} />
-          </button>
           <button type="button" className="btn btn-ghost" onClick={onOpenHuddle}>
             <Users size={14} />
             Shift huddle
@@ -270,13 +232,18 @@ export function CommandBar({
             type="button"
             className="btn btn-ghost"
             onClick={onOpenSbar}
-            disabled={!hasSbar}
-            title={hasSbar ? "Open SBAR handoff draft" : "No handoff drafted yet"}
-            aria-disabled={!hasSbar}
+            disabled={!hasSbar && source === "preview"}
+            title="Open SBAR handoff"
           >
             <FileText size={14} />
             SBAR
           </button>
+          <OperatorDrawer
+            scenario={scenario}
+            runId={runId}
+            source={source}
+            onCommandError={onCommandError}
+          />
         </div>
       </div>
     </header>
