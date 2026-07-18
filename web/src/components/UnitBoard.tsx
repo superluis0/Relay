@@ -1,4 +1,4 @@
-import type { NurseFixture, PatientLive } from "@relay/shared";
+import type { NurseFixture, PatientLive, Proposal } from "@relay/shared";
 
 import { BedCard } from "./BedCard";
 import { NurseRoster } from "./NurseRoster";
@@ -6,11 +6,20 @@ import { NurseRoster } from "./NurseRoster";
 interface UnitBoardProps {
   patients: PatientLive[];
   nurses: NurseFixture[];
+  proposals: Proposal[];
   selectedId: string | null;
   onSelect: (id: string) => void;
+  onOpenProposal?: (id: string) => void;
 }
 
-export function UnitBoard({ patients, nurses, selectedId, onSelect }: UnitBoardProps) {
+export function UnitBoard({
+  patients,
+  nurses,
+  proposals,
+  selectedId,
+  onSelect,
+  onOpenProposal,
+}: UnitBoardProps) {
   const sorted = [...patients].sort((a, b) => a.bed.localeCompare(b.bed));
 
   return (
@@ -23,8 +32,10 @@ export function UnitBoard({ patients, nurses, selectedId, onSelect }: UnitBoardP
               key={p.id}
               patient={p}
               nurses={nurses}
+              proposals={proposals}
               selected={p.id === selectedId}
               onSelect={() => onSelect(p.id)}
+              onOpenProposal={onOpenProposal}
             />
           ))}
         </div>

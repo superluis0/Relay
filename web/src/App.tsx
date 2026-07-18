@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { ActionQueue } from "./components/ActionQueue";
 import { AssignmentSheet } from "./components/AssignmentSheet";
@@ -28,6 +28,9 @@ export default function App() {
   const [commandError, setCommandError] = useState<string | null>(null);
   const [llmAvailable, setLlmAvailable] = useState(false);
 
+  /** Auto-play once per runId in live mode at the first bookmark (fresh run). */
+  const autoPlayedRunRef = useRef<string | null>(null);
+
   // Default selection: highest EWS patient once snapshot arrives.
   useEffect(() => {
     if (!snapshot) return;
@@ -36,6 +39,31 @@ export default function App() {
     const best = [...snapshot.patients].sort((a, b) => b.ews - a.ews)[0];
     setSelectedId(best?.id ?? null);
   }, [snapshot, selectedId]);
+
+  // LIVE ambient drift: play once at speed 2 when a fresh run lands.
+  // Never in mock mode; once per runId; never overrides a user pause mid-run.
+  useEffect(() => {
+    if (source !== "live" || !snapshot) return;
+    if (autoPlayedRunRef.current === snapshot.runId) return;
+
+    const { scenario, runId } = snapshot;
+    const firstBookmark = scenario.bookmarks[0];
+    if (!firstBookmark) {
+      autoPlayedRunRef.current = runId;
+      return;
+    }
+
+    // Already playing or advanced past start — mark handled, do not auto-play.
+    if (scenario.playing || scenario.simTime !== firstBookmark.simTime) {
+      autoPlayedRunRef.current = runId;
+      return;
+    }
+
+    autoPlayedRunRef.current = runId;
+    void commands.play("live", { speed: 2 }).catch((err: unknown) => {
+      setCommandError(commandErrorMessage(err, "Auto-play failed"));
+    });
+  }, [snapshot, source]);
 
   // Probe language-service availability once on mount (live mode only).
   useEffect(() => {
@@ -107,6 +135,9 @@ export default function App() {
         runId={snapshot.runId}
         source={source}
         scenario={snapshot.scenario}
+        patients={snapshot.patients}
+        nurses={snapshot.nurses}
+        proposals={snapshot.proposals}
         hasSbar={Boolean(snapshot.sbar)}
         onOpenHuddle={() => void openHuddle()}
         onOpenSbar={() => setSbarOpen(true)}
@@ -127,8 +158,10 @@ export default function App() {
         <UnitBoard
           patients={snapshot.patients}
           nurses={snapshot.nurses}
+          proposals={snapshot.proposals}
           selectedId={selectedId}
           onSelect={setSelectedId}
+          onOpenProposal={onOpenProposal}
         />
 
         <PatientFocus

@@ -3,6 +3,7 @@ import type {
   NurseFixture,
   PatientLive,
   Proposal,
+  DecisionRecord,
 } from "@relay/shared";
 
 import { nurseName } from "../lib/format";
@@ -10,7 +11,6 @@ import { AgentActivity } from "./AgentActivity";
 import { CommitmentChain } from "./CommitmentChain";
 import { ProvenanceChip } from "./Chips";
 import { Sparkline } from "./Sparkline";
-import type { DecisionRecord } from "@relay/shared";
 
 interface PatientFocusProps {
   patient: PatientLive | null;
@@ -27,6 +27,29 @@ function isCreatinineRising(patient: PatientLive): boolean {
     .sort((a, b) => a.t.localeCompare(b.t));
   if (creat.length < 2) return false;
   return creat[creat.length - 1]!.value > creat[creat.length - 2]!.value;
+}
+
+type VitalKey = "spo2" | "hr" | "temp" | "rr" | "sbp";
+
+/** Rising is adverse for HR/RR/temp; falling is adverse for SpO2/SBP. */
+function isAdverseDirection(key: VitalKey, dir: "up" | "down" | "flat"): boolean {
+  if (dir === "flat") return false;
+  if (key === "hr" || key === "rr" || key === "temp") return dir === "up";
+  if (key === "spo2" || key === "sbp") return dir === "down";
+  return false;
+}
+
+function trendFromSeries(
+  values: number[],
+): { dir: "up" | "down" | "flat"; arrow: string; label: string } {
+  if (values.length < 2) {
+    return { dir: "flat", arrow: "→", label: "steady" };
+  }
+  const prev = values[values.length - 2]!;
+  const latest = values[values.length - 1]!;
+  if (latest > prev) return { dir: "up", arrow: "↑", label: "rising" };
+  if (latest < prev) return { dir: "down", arrow: "↓", label: "falling" };
+  return { dir: "flat", arrow: "→", label: "steady" };
 }
 
 export function PatientFocus({
@@ -99,9 +122,33 @@ export function PatientFocus({
         )}
 
         <div className="mt-4 grid grid-cols-3 gap-2">
-          <VitalSpark label="SpO2" unit="%" values={spo2} color="var(--spark-spo2)" latest={patient.currentVitals.spo2} />
-          <VitalSpark label="HR" unit="bpm" values={hr} color="var(--spark-hr)" latest={patient.currentVitals.hr} />
-          <VitalSpark label="Temp" unit="°C" values={temp} color="var(--spark-temp)" latest={patient.currentVitals.temp} />
+          <VitalSpark
+            label="SpO2"
+            unit="%"
+            vitalKey="spo2"
+            values={spo2}
+            color="var(--spark-spo2)"
+            latest={patient.currentVitals.spo2}
+            patientStatus={patient.status}
+          />
+          <VitalSpark
+            label="HR"
+            unit="bpm"
+            vitalKey="hr"
+            values={hr}
+            color="var(--spark-hr)"
+            latest={patient.currentVitals.hr}
+            patientStatus={patient.status}
+          />
+          <VitalSpark
+            label="Temp"
+            unit="°C"
+            vitalKey="temp"
+            values={temp}
+            color="var(--spark-temp)"
+            latest={patient.currentVitals.temp}
+            patientStatus={patient.status}
+          />
         </div>
         <p className="mt-1 text-[10px] text-zinc-600">Vitals · trailing ~3h window</p>
 
@@ -146,7 +193,14 @@ export function PatientFocus({
         />
       </section>
 
-      <AgentActivity decisions={decisions} />
+      <AgentActivity
+        decisions={decisions}
+        patientId={patient.id}
+        proposals={proposals}
+        commitments={commitments}
+        patientBed={patient.bed}
+        patientName={patient.name}
+      />
     </main>
   );
 }
@@ -154,23 +208,44 @@ export function PatientFocus({
 function VitalSpark({
   label,
   unit,
+  vitalKey,
   values,
   color,
   latest,
+  patientStatus,
 }: {
   label: string;
   unit: string;
+  vitalKey: VitalKey;
   values: number[];
   color: string;
   latest: number;
+  patientStatus: PatientLive["status"];
 }) {
+  const trend = trendFromSeries(values);
+  const adverse = isAdverseDirection(vitalKey, trend.dir);
+  const critical =
+    adverse && (patientStatus === "watch" || patientStatus === "escalated");
+  const trendClass = critical
+    ? "vital-trend vital-trend-critical"
+    : adverse
+      ? "vital-trend vital-trend-adverse"
+      : "vital-trend";
+
   return (
     <div className="vital-tile">
       <div className="flex items-baseline justify-between">
         <span className="text-[10px] uppercase tracking-wide text-zinc-500">{label}</span>
-        <span className="tabular-nums text-sm font-medium text-zinc-100">
-          {typeof latest === "number" ? (Number.isInteger(latest) ? latest : latest.toFixed(1)) : latest}
+        <span className="vital-value">
+          {typeof latest === "number"
+            ? Number.isInteger(latest)
+              ? latest
+              : latest.toFixed(1)
+            : latest}
           <span className="ml-0.5 text-[10px] font-normal text-zinc-500">{unit}</span>
+          <span className={trendClass} aria-label={trend.label}>
+            {trend.arrow}
+          </span>
         </span>
       </div>
       <Sparkline

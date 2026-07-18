@@ -69,12 +69,12 @@ function mockNoop(name: string): void {
 export type LlmStatus = { available: boolean; model: string };
 
 export const commands = {
-  async play(source: DataSource): Promise<void> {
+  async play(source: DataSource, body?: { speed?: number }): Promise<void> {
     if (source === "mock") {
       mockNoop("scenario/play");
       return;
     }
-    await post("/api/scenario/play");
+    await post("/api/scenario/play", body ?? undefined);
   },
 
   async pause(source: DataSource): Promise<void> {
