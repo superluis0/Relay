@@ -6,7 +6,7 @@
 
 **[The console](#the-console-in-one-frame)** &nbsp;·&nbsp;
 **[How it works](#a-promise-becomes-an-operational-object)** &nbsp;·&nbsp;
-**[Architecture](#architecture--nightingale)** &nbsp;·&nbsp;
+**[Architecture](#architecture-nightingale)** &nbsp;·&nbsp;
 **[Quickstart](#quickstart)** &nbsp;·&nbsp;
 **[Safety](#clinical-safety--governance)** &nbsp;·&nbsp;
 **[Roadmap](#roadmap)**
@@ -24,10 +24,22 @@ commitment to review renal dosing), Relay's agents propose the nursing action, a
 policy gate tiers or blocks it, and the charge nurse approves it. Every step lands in an immutable
 audit trail.
 
-The product itself is **the plan, the sheet, and the handoff**: the prioritized shift huddle, the
-escalation the nurse approves, the printed assignment sheet, and the SBAR. The on-screen console is
-deliberately named the **Glass Brain**: it is the observability layer for auditing what the agents
-decided.
+Categorically, it is the ontology-first pattern that redefined intelligence and logistics work,
+applied to the care delivery floor:
+
+| | |
+|---|---|
+| **The EHR** | System of record. Documents what happened. |
+| **Relay** | System of action. A live ontology of the unit (patients, nurses, commitments, vitals, labs) with agents that turn state changes into gated, human-approved operations. |
+
+The product itself is **the plan, the sheet, and the handoff**:
+
+- the prioritized **shift huddle** and the escalation the nurse approves,
+- the printed **assignment sheet**,
+- the **SBAR** handoff.
+
+The on-screen console is deliberately named the **Glass Brain**: it is the observability layer for
+auditing what the agents decided.
 
 <img src="docs/assets/divider.svg" alt="" width="100%">
 
@@ -45,11 +57,36 @@ wait at Tier 2 for the charge nurse. Every card carries its evidence. All patien
 
 ## Why inpatient nursing
 
-Deterioration on general wards is a slope, not a threshold: most patients who arrest showed
-observable decline hours earlier, and threshold-based scores fire late by design. At the same time,
-nurses spend a large fraction of every shift feeding documentation systems instead of watching
-patients. Relay attacks both: trend-based surveillance that flags deterioration *ahead* of the
-alarm threshold, and conversation-derived task tracking that stops promises from silently expiring.
+Two failures define the general ward, and Relay attacks both:
+
+| The failure | What Relay does about it |
+|---|---|
+| **Deterioration is a slope, not a threshold.** Most patients who arrest showed observable decline hours earlier; threshold-based scores fire late by design. | Trend-based surveillance that flags deterioration *ahead* of the alarm threshold. |
+| **Promises expire silently.** Nurses spend a large fraction of every shift feeding documentation systems, and commitments spoken at the bedside vanish into them. | Conversation-derived task tracking with owners, schedules, and triggers, checked against the live chart. |
+
+The economics follow the same two failures. Nursing is the hospital's largest labor line, and its
+most expensive operational outcomes map directly to Relay's levers:
+
+- failure-to-rescue events → **earlier escalation**
+- expired bedside promises → **kept commitments**
+- unbalanced assignments → **acuity-balanced staffing**
+- stalled discharges → **barriers that re-forecast as evidence moves**
+
+**Why now.**
+
+- Ambient clinical documentation is now mainstream hospital procurement: the bedside conversation
+  is already captured and transcribed at scale.
+- That wave created the raw material and stopped at the note. Relay is the layer that
+  operationalizes it.
+- The missing piece for deploying agents in a regulated setting is not model capability but the
+  trust architecture around it, which is what this codebase is.
+
+**The wedge.**
+
+- Land: one unit at a time. One console, one charge nurse, layered on existing systems with no
+  workflow rip-and-replace.
+- Expand: horizontally across units, then upward, because cross-unit staffing and hospital-wide
+  throughput are the same ontology, gate, and approval mechanics at larger scope.
 
 Relay proposes nursing actions and escalations only. It never diagnoses, prescribes, or enters
 provider orders.
@@ -58,10 +95,13 @@ provider orders.
 
 <img src="docs/assets/pipeline.svg" alt="The commitment lifecycle: a quote spoken at the bedside becomes a commitment with an owner, schedule, and trigger; evidence is checked against the live chart; the deterministic gate tiers the proposal; a human approves; the audit trail records everything." width="100%">
 
-A sentence spoken during admission is extracted into a commitment with an owner, a schedule, and a
-trigger. From that moment it is checked against the patient's live chart. When evidence and
-commitment intersect, an agent raises a proposal; the gate assigns it an approval tier or blocks
-it; a licensed human disposes; the audit trail records the whole chain, quote to signature.
+1. **Quote.** A sentence is spoken during admission and captured in the transcript.
+2. **Commitment.** It is extracted into an operational object: an owner, a schedule, a trigger.
+3. **Evidence.** From that moment it is checked against the patient's live chart.
+4. **Gate.** When evidence and commitment intersect, an agent raises a proposal; the deterministic
+   gate assigns an approval tier or blocks it.
+5. **Approval.** A licensed human disposes.
+6. **Audit.** The trail records the whole chain, quote to signature.
 
 ## Six agents
 
@@ -69,39 +109,57 @@ it; a licensed human disposes; the audit trail records the whole chain, quote to
 
 On every mutation of unit state, all six agents re-evaluate the unit. They **propose; they cannot
 act**. Each agent is a pure function over a snapshot of the ontology: same state in, same
-conclusions out, which is what makes the replay tests possible. In detail:
+conclusions out, which is what makes the replay tests possible.
 
-- **Surveillance** scores every vitals sample with a NEWS2-style partial early-warning score
-  (respiratory rate, SpO2, temperature, systolic blood pressure, heart rate, plus supplemental
-  oxygen), then fits least-squares slopes over a trailing three-hour window and combines them into
-  a single deterioration index. A *trend watch* fires when the index reaches 1.5 with a score of
-  at least 4, hours before the alarm threshold of 8; a *rapid-response escalation* fires at score
-  8, or at index 3 with score 6. Trend evaluation refuses to conclude anything from fewer than six
-  samples spanning ninety minutes, and repeat crossings while an escalation is pending are
-  suppressed and recorded as suppressed.
-- **Workflow** runs the commitment lifecycle. Scheduled commitments transition on evidence: a
-  daily-0600 lab commitment is marked done when the morning results actually appear in the chart,
-  an each-shift commitment becomes due at 09:00 and overdue at 11:00, and every transition is
-  audited. Triggered commitments arm on their spoken condition: when consecutive creatinine draws
-  rise by 0.1 mg/dL or more, the renal medication review promise activates and Workflow proposes
-  holding the next dose pending provider review, citing both the lab pair and the original quote.
-- **Coordination** watches for approved actions and closes the loop across roles. When an
-  escalation or medication hold is approved, it proposes paging the accountable roles (provider,
-  pharmacy, case management), folding related communication commitments (the promised family
-  update) into the evidence. Each approval is coordinated exactly once, keyed by proposal id.
-- **Staffing** solves the assignment problem whenever a patient escalates. Load is
-  acuity-weighted (plus 3 for one-to-one observation, plus 2 for an escalated patient) and the
-  solver minimizes, in order: the maximum nurse load, the standard deviation across nurses, and
-  the number of handoffs, under two hard constraints, nurse-patient ratio caps and
-  infusion-certification matching. It emits the policy-compliant plan alongside an unconstrained
-  comparison plan that the gate visibly blocks, so the cost of the constraints is inspectable.
-  Every report includes before/after load spread and solve time.
-- **Discharge** tracks each patient's discharge barriers and re-forecasts readiness when evidence
-  moves: the same creatinine rise that activates the medication review also worsens the acute
-  kidney injury barrier and pushes the discharge estimate later.
-- **Orchestrator** arbitrates. It ranks the huddle by escalation bucket first, then early-warning
-  score, then acuity within the bucket, attaches the evidence trail to every item, folds in the
-  staffing report, and drafts the per-patient SBAR from the live vitals, labs, and commitments.
+**Surveillance: trend, not threshold**
+
+- Scores every vitals sample with a NEWS2-style partial early-warning score (respiratory rate,
+  SpO2, temperature, systolic blood pressure, heart rate, supplemental oxygen).
+- Fits least-squares slopes over a trailing three-hour window and combines them into a single
+  deterioration index.
+- *Trend watch* fires at index 1.5 with score 4+, hours before the alarm threshold of 8.
+  *Rapid-response escalation* fires at score 8, or at index 3 with score 6.
+- Refuses to conclude anything from fewer than six samples spanning ninety minutes; repeat
+  crossings while an escalation is pending are suppressed and recorded as suppressed.
+
+**Workflow: the commitment lifecycle**
+
+- Scheduled commitments transition on evidence: a daily-0600 lab commitment is marked done when
+  the morning results actually appear in the chart; an each-shift commitment becomes due at 09:00
+  and overdue at 11:00. Every transition is audited.
+- Triggered commitments arm on their spoken condition: consecutive creatinine draws rising by
+  0.1 mg/dL or more activate the renal medication review promise, and Workflow proposes holding
+  the next dose pending provider review, citing both the lab pair and the original quote.
+
+**Coordination: close the loop across roles**
+
+- When an escalation or medication hold is approved, proposes paging the accountable roles:
+  provider, pharmacy, case management.
+- Folds related communication commitments (the promised family update) into the evidence.
+- Coordinates each approval exactly once, keyed by proposal id.
+
+**Staffing: the assignment solver**
+
+- Runs whenever a patient escalates. Load is acuity-weighted: +3 for one-to-one observation,
+  +2 for an escalated patient.
+- Minimizes, in order: maximum nurse load, load spread across nurses, number of handoffs.
+- Two hard constraints: nurse-patient ratio caps and infusion-certification matching.
+- Emits the policy-compliant plan alongside an unconstrained comparison plan that the gate
+  visibly blocks, so the cost of the constraints is inspectable. Every report includes
+  before/after load spread and solve time.
+
+**Discharge: readiness as a forecast**
+
+- Tracks each patient's discharge barriers and re-forecasts readiness when evidence moves.
+- The same creatinine rise that activates the medication review also worsens the acute kidney
+  injury barrier and pushes the discharge estimate later.
+
+**Orchestrator: arbitration and the deliverables**
+
+- Ranks the huddle by escalation bucket first, then early-warning score, then acuity within the
+  bucket, with the evidence trail attached to every item.
+- Folds in the staffing report and drafts the per-patient SBAR from live vitals, labs, and
+  commitments.
 
 Beyond proposals, every rule that fires writes a **decision record** with the rule id and its
 evidence references, so the agent's reasoning is auditable even when no action was warranted.
@@ -110,9 +168,23 @@ evidence references, so the agent's reasoning is auditable even when no action w
 
 <img src="docs/assets/gate.svg" alt="Every proposal passes a deterministic, non-LLM policy gate: Tier 0 auto, Tier 1 notify, Tier 2 charge-RN approval, Tier 3 two-signer. Hard invariants (ratio caps, infusion-certification matching, med actions framed only as hold-pending-provider-review) block violating proposals outright with no override affordance." width="100%">
 
-The gate is deterministic code; no language model participates in it. Hard invariants block
-violating proposals outright, visibly, with the reason attached; the interface renders no override
-affordance and the API refuses.
+The gate is deterministic code; no language model participates in it.
+
+| Tier | Authority | Example |
+|---|---|---|
+| **Tier 0** | Auto, logged | Routine bookkeeping |
+| **Tier 1** | Notify | Role pages, provider notifications, care-plan updates |
+| **Tier 2** | Charge-RN approval | Rapid-response escalation, medication hold, assignment rebalance |
+| **Tier 3** | Two signers | High-consequence actions |
+| **Blocked** | No one | Hard-invariant violations; no override affordance exists |
+
+Hard invariants block violating proposals outright, visibly, with the reason attached:
+
+- nurse-patient **ratio caps**,
+- **infusion-certification** matching,
+- medication actions framed only as **hold pending provider review**.
+
+The interface renders no override affordance and the API refuses.
 
 <img src="docs/assets/divider.svg" alt="" width="100%">
 
@@ -143,19 +215,37 @@ The ontology is the single source of truth for the unit, held as one typed state
 - **Proposals, decision records, alerts, and audit entries**, the agents' entire output surface,
   plus the current huddle plan and SBAR draft.
 
-Three disciplines make it trustworthy. First, there is exactly one mutation surface: a small set
-of typed store methods called only by ingestion and by the executor after gate and human approval;
-agents receive deep-cloned snapshots and are physically unable to write. Second, every mutation
-bumps a monotonic sequence number, so the console can poll cheaply and every proposal, decision,
-and audit entry is stamped with the sequence and sim-time at which it happened, giving a total
-order over everything the system ever did. Third, derived facts are recomputed at ingestion (the
-early-warning score and trend on every vitals sample), never cached ahead of the data, so state
-can never disagree with the observations that produced it.
+Three disciplines make it trustworthy:
 
-Language models are used in exactly three places (extracting commitments from admission
-transcripts, narrating the huddle plan, and drafting the SBAR) and their output is **language,
-never action**. An LLM cannot touch the gate, the ontology, or the approval flow. Prewarmed
-outputs in `data/cache/` serve as the default and the fallback; live regeneration is optional.
+1. **One mutation surface.** A small set of typed store methods, called only by ingestion and by
+   the executor after gate and human approval. Agents receive deep-cloned snapshots and are
+   physically unable to write.
+2. **Total order.** Every mutation bumps a monotonic sequence number; every proposal, decision,
+   and audit entry is stamped with the sequence and sim-time at which it happened. The console
+   polls cheaply, and everything the system ever did has one authoritative ordering.
+3. **No stale derivations.** Derived facts (the early-warning score, the trend) are recomputed at
+   ingestion, never cached ahead of the data, so state can never disagree with the observations
+   that produced it.
+
+Language models are used in exactly three places, and their output is **language, never action**:
+
+- extracting commitments from admission transcripts,
+- narrating the huddle plan,
+- drafting the SBAR.
+
+An LLM cannot touch the gate, the ontology, or the approval flow. Prewarmed outputs in
+`data/cache/` serve as the default and the fallback; live regeneration is optional.
+
+This separation is also the commercial thesis. In a regulated buyer, the trust architecture is
+what turns a capable AI product into a deployable one:
+
+- a **deterministic gate** no model output can cross,
+- **human authority** over every consequential action,
+- a **totally ordered audit trail**,
+- **provenance-labeled facts**.
+
+And the ontology a deployment accumulates, the unit's commitments, decisions, and outcomes over
+time, is the durable asset.
 
 ## Scenario Replay
 
@@ -164,20 +254,30 @@ with a deterministic scenario layer: synthetic patient trajectories are injected
 as timestamped observations, exactly as a live feed would deliver them. The agents cannot tell the
 difference: every detection in a replay *emerges* from the same rules that would run in
 production, and the test suite asserts this by replaying the stream and checking what the agents
-concluded. Replay controls: play, pause, step, seek (fast-forwards through every intermediate
-sample), reset.
+concluded.
+
+Replay controls: `play` · `pause` · `step` · `seek` (fast-forwards through every intermediate
+sample) · `reset`.
 
 The bundled scenario is an eight-bed medical-surgical census built from the
 [synthetic-ambient-fhir-25 dataset](data/raw/README.md) (Abridge; fully synthetic patients): real
 synthetic charts, a real admission conversation, and a real recorded deterioration trajectory.
-Every fact in the census carries a provenance label: `dataset` (verbatim from the source record),
-`derived` (deterministically transformed, with the transform documented), or `synthetic`
-(authored for the scenario). The labels live in the fixtures and travel with the evidence trail.
+Every fact in the census carries a provenance label, and the labels travel with the evidence
+trail:
+
+| Label | Meaning |
+|---|---|
+| `dataset` | Verbatim from the source record |
+| `derived` | Deterministically transformed, with the transform documented |
+| `synthetic` | Authored for the scenario |
 
 The replay is not the only way in. The same ingestion surface accepts live cases at runtime:
-`POST /api/patients` admits a patient mid-run (bed and nurse assigned deterministically) and
-`POST /api/patients/:id/vitals` streams observations. A case created this minute flows through
-the identical agent path as the bundled scenario, from first sample to escalation proposal.
+
+- `POST /api/patients` admits a patient mid-run (bed and nurse assigned deterministically),
+- `POST /api/patients/:id/vitals` streams observations.
+
+A case created this minute flows through the identical agent path as the bundled scenario, from
+first sample to escalation proposal.
 
 ## Quickstart
 
@@ -268,6 +368,8 @@ approved by anyone; the interface renders no affordance and the API refuses.
   already isolated).
 - Voice-first interaction for the huddle and escalation flows; the Glass Brain remains the audit
   surface.
+- Beyond the single unit: cross-unit staffing and hospital-wide throughput, which are the same
+  ontology, gate, and approval mechanics at larger scope.
 
 ## Repository layout
 
